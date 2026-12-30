@@ -1,1960 +1,2473 @@
 /**
- * HagaClic - Asistente de Trámites Administrativos para España
- * Lógica de cliente accesible, buscador en tiempo real, gestión local y generador de cartas
+ * HagaClic — Lógica principal de interfaz (Editorial Civic Press)
+ * Seguridad:
+ *  - Cero eval(), cero inline onclick/onchange con interpolación.
+ *  - Escape HTML estricto en cualquier cadena renderizada y validación de URLs (http/https).
+ *  - Paridad 100% entre servidor Flask y modo estático (Cloudflare/GitHub Pages).
  */
+(function () {
+  'use strict';
 
-// Estado global de la aplicación
-const AppState = {
-  allTramites: [],
-  currentCategory: 'todas',
-  searchQuery: '',
-  activeTramite: null,
-  savedTramites: JSON.parse(localStorage.getItem('hagaclic_saved_tramites') || '[]'),
-  checkedDocs: JSON.parse(localStorage.getItem('hagaclic_checked_docs') || '{}')
-};
+  const STORAGE_KEYS = {
+    saved: 'hagaclic_saved_tramites',
+    checked: 'hagaclic_checked_docs',
+    chat: 'hagaclic_chat_history',
+    fontLarge: 'hagaclic_font_large',
+    highContrast: 'hagaclic_high_contrast',
+    theme: 'color-scheme',
+    ccaa: 'hagaclic_ccaa',
+    profile: 'hagaclic_my_profile',
+    signature: 'hagaclic_my_signature',
+  };
 
-// Inicialización
-document.addEventListener('DOMContentLoaded', () => {
-  initAccessibility();
-  initDarkMode();
-  initNavigation();
-  initSearchAndFilters();
-  initLetterGenerator();
-  initCalculator();
-  initChatbot();
-  loadInitialTramites();
-  updateSavedBadgeCount();
-  renderSavedTramites();
-});
-
-// ============================================================================
-// 1. Accesibilidad: Tamaño de fuente y Alto Contraste
-// ============================================================================
-function initAccessibility() {
-  const isLargeFont = localStorage.getItem('hagaclic_font_large') === 'true';
-  const isHighContrast = localStorage.getItem('hagaclic_high_contrast') === 'true';
-
-  const btnFont = document.getElementById('btnToggleFont');
-  const btnContrast = document.getElementById('btnToggleContrast');
-
-  function applyFontState(active) {
-    document.documentElement.classList.toggle('font-large', active);
-    document.body.classList.toggle('font-large', active);
-    if (btnFont) {
-      if (active) {
-        btnFont.innerHTML = '<span style="font-size: 1rem; font-weight: 800;">A-</span> <span>Letra Normal</span>';
-        btnFont.style.background = 'var(--accent)';
-        btnFont.style.borderColor = '#ffffff';
-      } else {
-        btnFont.innerHTML = '<span style="font-size: 1rem; font-weight: 800;">A+</span> <span>Letra Grande</span>';
-        btnFont.style.background = 'rgba(255, 255, 255, 0.15)';
-        btnFont.style.borderColor = 'rgba(255, 255, 255, 0.3)';
-      }
+  function readStorageJSON(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return fallback;
+      const parsed = JSON.parse(raw);
+      return parsed !== null && parsed !== undefined ? parsed : fallback;
+    } catch {
+      return fallback;
     }
   }
 
-  function applyContrastState(active) {
-    document.documentElement.classList.toggle('high-contrast', active);
-    document.body.classList.toggle('high-contrast', active);
-    if (btnContrast) {
-      if (active) {
-        btnContrast.style.background = '#000000';
-        btnContrast.style.color = '#ffffff';
-        btnContrast.style.borderColor = '#ffffff';
-      } else {
-        btnContrast.style.background = 'rgba(255, 255, 255, 0.15)';
-        btnContrast.style.color = '#ffffff';
-        btnContrast.style.borderColor = 'rgba(255, 255, 255, 0.3)';
-      }
+  function writeStorageJSON(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      // Modo privado / almacenamiento restringido: degradación silenciosa
     }
   }
 
-  if (isLargeFont) applyFontState(true);
-  if (isHighContrast) applyContrastState(true);
-
-  if (btnFont) {
-    btnFont.addEventListener('click', () => {
-      const currentlyActive = document.body.classList.contains('font-large');
-      const newState = !currentlyActive;
-      applyFontState(newState);
-      localStorage.setItem('hagaclic_font_large', newState);
-      showToast(newState ? 'Tamaño de texto grande activado (A+)' : 'Tamaño de texto estándar restablecido');
-    });
+  function escapeHtml(text) {
+    if (text === null || text === undefined) return '';
+    return String(text)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 
-  if (btnContrast) {
-    btnContrast.addEventListener('click', () => {
-      const currentlyActive = document.body.classList.contains('high-contrast');
-      const newState = !currentlyActive;
-      applyContrastState(newState);
-      localStorage.setItem('hagaclic_high_contrast', newState);
-      showToast(newState ? 'Modo alto contraste activado' : 'Modo visual estándar restablecido');
-    });
-  }
-}
-
-// ============================================================================
-// 2. Navegación entre pestañas / vistas principales
-// ============================================================================
-function initNavigation() {
-  const navBtns = document.querySelectorAll('.nav-btn[data-target]');
-  navBtns.forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      e.preventDefault();
-      const target = btn.getAttribute('data-target');
-      switchView(target);
-    });
-  });
-}
-
-function switchView(viewName) {
-  const heroSection = document.querySelector('.hero-section');
-  
-  // Ocultar todas las secciones
-  document.getElementById('viewCatalog').style.display = 'none';
-  document.getElementById('viewDetail').style.display = 'none';
-  document.getElementById('viewGenerator').style.display = 'none';
-  document.getElementById('viewSaved').style.display = 'none';
-  document.getElementById('viewCalculator').style.display = 'none';
-
-  // Desmarcar botones activos de navegación (escritorio y móvil)
-  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-  document.querySelectorAll('.mobile-nav-btn').forEach(b => b.classList.remove('active'));
-
-  function activateNavButtons(name) {
-    const btn = document.querySelector(`.nav-btn[data-target="${name}"]`);
-    if (btn) btn.classList.add('active');
-    const mobileBtn = document.querySelector(`.mobile-nav-btn[data-target="${name}"]`);
-    if (mobileBtn) mobileBtn.classList.add('active');
+  function safeUrl(raw) {
+    if (!raw || typeof raw !== 'string') return 'https://sede.gob.es';
+    try {
+      const parsed = new URL(raw, window.location.origin);
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+        return parsed.href;
+      }
+    } catch {
+      // Fallback seguro
+    }
+    return 'https://sede.gob.es';
   }
 
-  if (viewName === 'catalog') {
-    if (heroSection) heroSection.style.display = 'block';
-    document.getElementById('viewCatalog').style.display = 'block';
-    activateNavButtons('catalog');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  } else if (viewName === 'generator') {
-    if (heroSection) heroSection.style.display = 'none';
-    document.getElementById('viewGenerator').style.display = 'block';
-    activateNavButtons('generator');
-    window.scrollTo({ top: 0, behavior: 'instant' });
-  } else if (viewName === 'saved') {
-    if (heroSection) heroSection.style.display = 'none';
-    document.getElementById('viewSaved').style.display = 'block';
-    activateNavButtons('saved');
+  // Iconos vectoriales minimalistas (estilo línea técnica, bloqueados a currentColor)
+  function categoryVectorIcon(category) {
+    const c = (category || '').toLowerCase();
+    if (c.includes('document')) {
+      return '<svg class="card-vector-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1.5"/><circle cx="8.5" cy="11" r="2"/><path d="M13 10h5M13 13.5h4M6 16c.6-1.5 1.8-2 2.5-2s1.9.5 2.5 2"/></svg>';
+    }
+    if (c.includes('consumo')) {
+      return '<svg class="card-vector-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l1 12H5L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><path d="M9.5 13l1.8 1.8 3.2-3.3"/></svg>';
+    }
+    if (c.includes('vivienda')) {
+      return '<svg class="card-vector-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-6h4v6"/></svg>';
+    }
+    if (c.includes('trabajo')) {
+      return '<svg class="card-vector-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="1.5"/><path d="M8 7V5a1.5 1.5 0 0 1 1.5-1.5h5A1.5 1.5 0 0 1 16 5v2"/><path d="M3 12.5h18"/></svg>';
+    }
+    if (c.includes('extranjer')) {
+      return '<svg class="card-vector-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3.2 2.8 14.8 0 18M12 3c-2.8 3.2-2.8 14.8 0 18"/></svg>';
+    }
+    if (c.includes('tráfico') || c.includes('trafico')) {
+      return '<svg class="card-vector-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 14l1.6-5h10.8L19 14"/><rect x="3.5" y="14" width="17" height="5" rx="1.2"/><circle cx="7.5" cy="19" r="1.6"/><circle cx="16.5" cy="19" r="1.6"/></svg>';
+    }
+    return '<svg class="card-vector-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>';
+  }
+
+  const State = {
+    allTramites: [],
+    ccaaList: [],
+    selectedCcaa: '',
+    signatureData: '',
+    currentCategory: 'todas',
+    searchQuery: '',
+    activeTramite: null,
+    activeAssisted: null,
+    savedTramites: Array.isArray(readStorageJSON(STORAGE_KEYS.saved, [])) ? readStorageJSON(STORAGE_KEYS.saved, []) : [],
+    checkedDocs: typeof readStorageJSON(STORAGE_KEYS.checked, {}) === 'object' ? readStorageJSON(STORAGE_KEYS.checked, {}) : {},
+    chatHistory: Array.isArray(readStorageJSON(STORAGE_KEYS.chat, [])) ? readStorageJSON(STORAGE_KEYS.chat, []) : [],
+    chatOpen: false,
+    shareData: null,
+    calcResult: null,
+    isStatic: Boolean(window.__HAGACLIC_DATA__),
+  };
+
+  // ========================================================================
+  // Arranque
+  // ========================================================================
+  document.addEventListener('DOMContentLoaded', () => {
+    initDialogFallbacks();
+    initAccessibilityAndTheme();
+    initCcaaSelector();
+    initNavigation();
+    initSearchAndFilters();
+    initLetterGenerator();
+    initProfileBar();
+    initSignaturePad();
+    initCalculator();
+    initChatbot();
+    initShareDialog();
+    initSaveDialog();
+    initSavedActions();
+    initGlobalShortcuts();
+    loadInitialTramites();
+    updateSavedBadge();
     renderSavedTramites();
-    window.scrollTo({ top: 0, behavior: 'instant' });
-  } else if (viewName === 'detail') {
-    if (heroSection) heroSection.style.display = 'none';
-    document.getElementById('viewDetail').style.display = 'block';
-    window.scrollTo({ top: 0, behavior: 'instant' });
-  } else if (viewName === 'calculator') {
-    if (heroSection) heroSection.style.display = 'none';
-    document.getElementById('viewCalculator').style.display = 'block';
-    activateNavButtons('calculator');
-    window.scrollTo({ top: 0, behavior: 'instant' });
+  });
+
+  // Fallback ligero para closedby="any" en navegadores sin soporte (p. ej. Safari)
+  function initDialogFallbacks() {
+    if ('closedBy' in HTMLDialogElement.prototype) return;
+    const outside = (e, dlg) => {
+      const r = dlg.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    document.querySelectorAll('dialog[closedby="any"]').forEach((dlg) => {
+      let downOut = false;
+      dlg.addEventListener('pointerdown', (e) => { downOut = outside(e, dlg); });
+      dlg.addEventListener('pointerup', (e) => { if (downOut && outside(e, dlg)) dlg.close(); });
+    });
   }
-}
 
-// ============================================================================
-// 3. Buscador y Filtros
-// ============================================================================
-function initSearchAndFilters() {
-  const searchInput = document.getElementById('searchInput');
-  const btnSearch = document.getElementById('btnSearch');
-  const suggestionPills = document.querySelectorAll('.suggestion-pill');
-  const filterBtns = document.querySelectorAll('.filter-btn');
-
-  let debounceTimer = null;
-
-  searchInput.addEventListener('input', (e) => {
-    clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(() => {
-      AppState.searchQuery = e.target.value.trim();
-      performSearch();
-    }, 280);
-  });
-
-  btnSearch.addEventListener('click', (e) => {
-    e.preventDefault();
-    executeSearchAndScroll();
-  });
-
-  searchInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      executeSearchAndScroll();
-    }
-  });
-
-  suggestionPills.forEach(pill => {
-    pill.addEventListener('click', (e) => {
-      e.preventDefault();
-      const query = pill.getAttribute('data-query');
-      searchInput.value = query;
-      AppState.searchQuery = query;
-      switchView('catalog');
-      performSearch(true);
-    });
-  });
-
-  filterBtns.forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      e.preventDefault();
-      filterBtns.forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      AppState.currentCategory = btn.getAttribute('data-cat');
-      performSearch(false);
-    });
-  });
-}
-
-function executeSearchAndScroll() {
-  const searchInput = document.getElementById('searchInput');
-  const btnSearch = document.getElementById('btnSearch');
-  
-  AppState.searchQuery = searchInput.value.trim();
-  switchView('catalog');
-
-  // Feedback visual inmediato en el botón
-  const originalBtnContent = btnSearch.innerHTML;
-  btnSearch.innerHTML = `
-    <svg class="spin-animation" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10" stroke-opacity="0.25"></circle><path d="M12 2a10 10 0 0 1 10 10" stroke-opacity="0.9"></path></svg>
-    <span>Buscando...</span>
-  `;
-  btnSearch.disabled = true;
-
-  performSearch(true, () => {
-    btnSearch.innerHTML = originalBtnContent;
-    btnSearch.disabled = false;
-  });
-}
-
-function loadInitialTramites() {
-  // Modo estático: datos embebidos por build_static.py (Cloudflare Pages)
-  if (window.__TRAMITES_DATA__) {
-    AppState.allTramites = window.__TRAMITES_DATA__;
-    renderTramitesGrid(AppState.allTramites);
-    return;
+  function showToast(message) {
+    const region = document.getElementById('toastRegion');
+    if (!region) return;
+    const item = document.createElement('div');
+    item.className = 'toast-item';
+    item.textContent = message;
+    region.appendChild(item);
+    setTimeout(() => {
+      item.style.opacity = '0';
+      item.style.transition = 'opacity 0.22s ease';
+      setTimeout(() => item.remove(), 240);
+    }, 3000);
   }
-  // Modo servidor: llamada a la API Flask local
-  fetch('/api/tramites')
-    .then(res => res.json())
-    .then(data => {
-      AppState.allTramites = data.tramites || [];
-      renderTramitesGrid(AppState.allTramites);
-    })
-    .catch(err => {
-      console.error('Error cargando catálogo:', err);
-      showToast('Error al conectar con el catálogo de trámites');
-    });
-}
 
-function performSearch(shouldScroll = false, callback = null) {
-  // Modo estático: búsqueda y filtrado en cliente (sin API Flask)
-  if (window.__TRAMITES_DATA__) {
-    const q = AppState.searchQuery.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    const cat = AppState.currentCategory;
-    let results = AppState.allTramites.filter(t => {
-      const inCat = !cat || cat === 'todas' || t.categoria === cat;
-      if (!q) return inCat;
-      const haystack = [t.titulo, t.resumen, ...(t.palabras_clave || [])]
-        .join(' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-      return inCat && haystack.includes(q);
+  function showConfirm(title, message, okLabel) {
+    const dlg = document.getElementById('confirmDialog');
+    if (!dlg) return Promise.resolve(false);
+    document.getElementById('confirmDialogHeading').textContent = title;
+    document.getElementById('confirmDialogMessage').textContent = message;
+    document.getElementById('btnConfirmOk').textContent = okLabel || 'Confirmar';
+    return new Promise((resolve) => {
+      const onClose = () => {
+        dlg.removeEventListener('close', onClose);
+        const val = dlg.returnValue;
+        dlg.returnValue = '';
+        resolve(val === 'confirm');
+      };
+      dlg.addEventListener('close', onClose);
+      dlg.showModal();
     });
-    renderTramitesGrid(results, null);
-    if (callback) callback();
-    if (shouldScroll) {
-      const headerElem = document.getElementById('catalogHeader');
-      if (headerElem) {
-        const y = headerElem.getBoundingClientRect().top + window.pageYOffset - 75;
-        window.scrollTo({ top: y, behavior: 'smooth' });
+  }
+
+  // ========================================================================
+  // 1. Accesibilidad y Tema (color-scheme meta + Letra Grande + Alto Contraste)
+  // ========================================================================
+  function initAccessibilityAndTheme() {
+    const btnFont = document.getElementById('btnToggleFont');
+    const btnContrast = document.getElementById('btnToggleContrast');
+    const btnDark = document.getElementById('btnToggleDark');
+    const schemeMeta = document.querySelector('meta[name="color-scheme"]');
+    const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+
+    const syncThemeColor = () => {
+      if (!themeColorMeta) return;
+      const isDark = getEffectiveScheme() === 'dark' && !document.documentElement.classList.contains('high-contrast');
+      themeColorMeta.content = isDark ? '#11161a' : '#f6f2ea';
+    };
+
+    const getEffectiveScheme = () => {
+      const cur = schemeMeta ? schemeMeta.content : 'light dark';
+      if (cur === 'dark' || cur === 'light') return cur;
+      return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    };
+
+    const applyFont = (active) => {
+      document.documentElement.classList.toggle('font-large', active);
+      if (btnFont) {
+        btnFont.setAttribute('aria-pressed', String(active));
+        const lbl = btnFont.querySelector('.util-btn-label');
+        const glyph = btnFont.querySelector('.util-btn-glyph');
+        if (glyph) glyph.textContent = active ? 'A-' : 'A+';
+        if (lbl) lbl.textContent = active ? 'Letra normal' : 'Letra grande';
       }
-    }
-    return;
-  }
-  // Modo servidor: búsqueda vía API Flask
-  const url = `/api/tramites?q=${encodeURIComponent(AppState.searchQuery)}&categoria=${encodeURIComponent(AppState.currentCategory)}`;
-  
-  fetch(url)
-    .then(res => res.json())
-    .then(data => {
-      // Si la búsqueda devolvió resultados o asistencia, renderizar
-      renderTramitesGrid(data.tramites, data.orientacion_asistida);
+    };
 
-      // Si el usuario pulsó buscar o una sugerencia, desplazarse suavemente a los resultados
-      if (shouldScroll) {
-        const headerElem = document.getElementById('catalogHeader');
-        if (headerElem) {
-          const yOffset = -75;
-          const y = headerElem.getBoundingClientRect().top + window.pageYOffset + yOffset;
-          window.scrollTo({ top: y, behavior: 'smooth' });
+    const applyContrast = (active) => {
+      document.documentElement.classList.toggle('high-contrast', active);
+      if (btnContrast) btnContrast.setAttribute('aria-pressed', String(active));
+      syncThemeColor();
+    };
+
+    try {
+      if (localStorage.getItem(STORAGE_KEYS.fontLarge) === 'true') applyFont(true);
+      if (localStorage.getItem(STORAGE_KEYS.highContrast) === 'true') applyContrast(true);
+    } catch {
+      // ignore
+    }
+    syncThemeColor();
+
+    if (btnFont) {
+      btnFont.addEventListener('click', () => {
+        const next = !document.documentElement.classList.contains('font-large');
+        applyFont(next);
+        try { localStorage.setItem(STORAGE_KEYS.fontLarge, String(next)); } catch {}
+        showToast(next ? 'Letra grande activada' : 'Tamaño estándar restablecido');
+      });
+    }
+
+    if (btnContrast) {
+      btnContrast.addEventListener('click', () => {
+        const next = !document.documentElement.classList.contains('high-contrast');
+        applyContrast(next);
+        try { localStorage.setItem(STORAGE_KEYS.highContrast, String(next)); } catch {}
+        showToast(next ? 'Modo alto contraste activado' : 'Modo alto contraste desactivado');
+      });
+    }
+
+    if (btnDark && schemeMeta) {
+      btnDark.addEventListener('click', () => {
+        if (document.documentElement.classList.contains('high-contrast')) {
+          applyContrast(false);
+          try { localStorage.setItem(STORAGE_KEYS.highContrast, 'false'); } catch {}
         }
+        const sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const sysScheme = sysDark ? 'dark' : 'light';
+        const target = getEffectiveScheme() === 'dark' ? 'light' : 'dark';
+        if (target === sysScheme) {
+          try { localStorage.removeItem(STORAGE_KEYS.theme); } catch {}
+          schemeMeta.content = 'light dark';
+        } else {
+          try { localStorage.setItem(STORAGE_KEYS.theme, target); } catch {}
+          schemeMeta.content = target;
+        }
+        syncThemeColor();
+        showToast(target === 'dark' ? 'Tema oscuro activado' : 'Tema claro activado');
+      });
+    }
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === STORAGE_KEYS.theme && schemeMeta) {
+        schemeMeta.content = e.newValue === 'dark' || e.newValue === 'light' ? e.newValue : 'light dark';
+        syncThemeColor();
       }
-    })
-    .catch(err => {
-      console.error('Error en búsqueda:', err);
-      showToast('Error al realizar la búsqueda');
-    })
-    .finally(() => {
-      if (callback) callback();
     });
-}
+  }
 
-function renderTramitesGrid(tramites, orientacionAsistida) {
-  const grid = document.getElementById('tramitesGrid');
-  const countLabel = document.getElementById('catalogCount');
+  // ========================================================================
+  // 1b. Selector de Comunidad Autónoma (Mejora 1)
+  // ========================================================================
+  function getActiveCcaa() {
+    if (!State.selectedCcaa) return null;
+    return State.ccaaList.find((c) => c.code === State.selectedCcaa) || null;
+  }
 
-  // Si tenemos orientación oficial asistida (por ejemplo: fallecimiento/herencia, DGT, Hacienda, becas, etc.)
-  // o si no hay trámites del catálogo, mostramos DIRECTAMENTE la guía oficial completa en pantalla:
-  if (orientacionAsistida && AppState.searchQuery && AppState.searchQuery.trim().length >= 3) {
-    if (orientacionAsistida.tipo !== 'instancia-general-ciudadana' || !tramites || tramites.length === 0) {
-      countLabel.textContent = 'Orientación oficial asistida para tu gestión';
-      renderAssistedGuidance(orientacionAsistida, grid);
+  function populateCcaaSelects() {
+    const gSel = document.getElementById('globalCcaaSelect');
+    const cSel = document.getElementById('calcCcaaSelect');
+    const buildOptions = (sel, defaultLabel) => {
+      if (!sel) return;
+      sel.innerHTML = '';
+      const defOpt = document.createElement('option');
+      defOpt.value = '';
+      defOpt.textContent = defaultLabel;
+      sel.appendChild(defOpt);
+      State.ccaaList.forEach((ccaa) => {
+        const opt = document.createElement('option');
+        opt.value = ccaa.code;
+        opt.textContent = ccaa.name;
+        sel.appendChild(opt);
+      });
+      sel.value = State.selectedCcaa;
+    };
+    buildOptions(gSel, 'España (general)');
+    buildOptions(cSel, 'España (solo festivos nacionales fijos + Viernes Santo)');
+    syncCcaaUi();
+  }
+
+  function syncCcaaUi() {
+    const gSel = document.getElementById('globalCcaaSelect');
+    const cSel = document.getElementById('calcCcaaSelect');
+    if (gSel) gSel.value = State.selectedCcaa;
+    if (cSel) cSel.value = State.selectedCcaa;
+
+    const hint = document.getElementById('calcCcaaHint');
+    const active = getActiveCcaa();
+    if (hint) {
+      if (active) {
+        const extras = [];
+        if (active.jueves_santo) extras.push('Jueves Santo');
+        if (active.lunes_pascua) extras.push('Lunes de Pascua');
+        (active.festivos_fijos || []).forEach(([mmdd, label]) => extras.push(`${label} (${mmdd.slice(3)}/${mmdd.slice(0, 2)})`));
+        hint.textContent = `Festivos autonómicos incluidos: ${extras.join(' · ')}.`;
+      } else {
+        hint.textContent = 'Elige tu comunidad para descontar automáticamente sus festivos autonómicos y ver tasas e información regional.';
+      }
+    }
+
+    // Refrescar ficha o calculadora si están visibles
+    const detailEl = document.getElementById('viewDetail');
+    if (detailEl && !detailEl.hidden && State.activeTramite) {
+      renderTramiteDetail(State.activeTramite);
+    }
+    const calcResultBox = document.getElementById('calcResultBox');
+    if (calcResultBox && !calcResultBox.hidden) calculateDeadline();
+    const costBox = document.getElementById('costResultBox');
+    if (costBox && !costBox.hidden) calculateCosts();
+  }
+
+  function setSelectedCcaa(code, notify) {
+    const valid = State.ccaaList.some((c) => c.code === code) ? code : '';
+    State.selectedCcaa = valid;
+    try {
+      if (valid) localStorage.setItem(STORAGE_KEYS.ccaa, valid);
+      else localStorage.removeItem(STORAGE_KEYS.ccaa);
+    } catch {
+      // ignore
+    }
+    syncCcaaUi();
+    if (notify) {
+      const active = getActiveCcaa();
+      showToast(active ? `Comunidad activa: ${active.name}` : 'Ámbito restablecido a España (general)');
+    }
+  }
+
+  function initCcaaSelector() {
+    let saved = '';
+    try { saved = localStorage.getItem(STORAGE_KEYS.ccaa) || ''; } catch { saved = ''; }
+
+    const applyList = (list) => {
+      State.ccaaList = Array.isArray(list) ? list : [];
+      State.selectedCcaa = State.ccaaList.some((c) => c.code === saved) ? saved : '';
+      populateCcaaSelects();
+    };
+
+    document.getElementById('globalCcaaSelect')?.addEventListener('change', (e) => {
+      setSelectedCcaa(e.target.value, true);
+    });
+    document.getElementById('calcCcaaSelect')?.addEventListener('change', (e) => {
+      setSelectedCcaa(e.target.value, true);
+    });
+
+    if (State.isStatic && window.__HAGACLIC_DATA__ && Array.isArray(window.__HAGACLIC_DATA__.ccaa)) {
+      applyList(window.__HAGACLIC_DATA__.ccaa);
       return;
     }
+
+    fetch('/api/ccaa')
+      .then((r) => r.json())
+      .then((d) => applyList(d.ccaa || []))
+      .catch(() => applyList([]));
   }
 
-  // Si no hay absolutamente nada
-  if (!tramites || tramites.length === 0) {
-    countLabel.textContent = '0 trámites encontrados';
-    grid.innerHTML = `
-      <div style="grid-column: 1 / -1; text-align: center; padding: 3rem 1.5rem; background: #ffffff; border-radius: 12px; border: 1px dashed var(--border-strong);">
-        <p style="font-size: 1.25rem; font-weight: 700; color: var(--primary); margin-bottom: 0.5rem;">
-          ¿No encuentras el trámite exacto? Podemos ayudarte a redactar tu escrito oficial.
-        </p>
-        <p style="color: var(--text-muted); margin-bottom: 1.5rem; max-width: 600px; margin-left: auto; margin-right: auto;">
-          Con HagaClic puedes redactar una <b>Instancia General Administrativa (Ley 39/2015)</b> válida legalmente para presentar ante cualquier organismo o ayuntamiento.
-        </p>
-        <div style="display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap;">
-          <button class="btn-card-primary" onclick="openGeneratorWithTemplate('instancia_general')" style="display: inline-flex; width: auto;">
-            Generar Instancia Oficial en PDF
-          </button>
-          <button class="btn-card-secondary" onclick="resetSearch()" style="display: inline-flex; width: auto;">
-            Ver catálogo completo
-          </button>
-        </div>
-      </div>
-    `;
-    return;
-  }
-
-  countLabel.textContent = `${tramites.length} trámite${tramites.length !== 1 ? 's' : ''} disponible${tramites.length !== 1 ? 's' : ''}`;
-
-  let assistedHtml = '';
-  if (orientacionAsistida && AppState.searchQuery && AppState.searchQuery.length > 3) {
-    assistedHtml = `
-      <div style="grid-column: 1 / -1; background: #eff6ff; border: 2px solid #93c5fd; border-radius: 12px; padding: 1.25rem 1.5rem; margin-bottom: 1rem;">
-        <div style="display: flex; align-items: center; gap: 0.5rem; color: #1e40af; font-weight: 800; font-size: 0.9rem; text-transform: uppercase; margin-bottom: 0.4rem;">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
-          <span>Orientación adicional para tu consulta: "${AppState.searchQuery}"</span>
-        </div>
-        <h4 style="font-size: 1.15rem; color: var(--primary); font-weight: 800; margin-bottom: 0.4rem;">${orientacionAsistida.titulo}</h4>
-        <p style="font-size: 0.95rem; color: var(--text-main); margin-bottom: 0.75rem;">${orientacionAsistida.resumen}</p>
-        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-          <button class="btn-access" style="background: var(--primary); color: #fff;" onclick='showAssistedModal(${JSON.stringify(orientacionAsistida).replace(/'/g, "&apos;")})'>
-            Ver guía paso a paso completa
-          </button>
-          <a href="${orientacionAsistida.enlace_oficial}" target="_blank" rel="noopener noreferrer" class="btn-access" style="background: #fff; color: var(--primary); border: 1px solid var(--border-strong);">
-            Web oficial (${orientacionAsistida.enlace_texto})
-          </a>
-        </div>
-      </div>
-    `;
-  }
-
-  grid.innerHTML = assistedHtml + tramites.map(t => `
-    <article class="tramite-card" id="card-${t.id}" onclick="openTramiteDetail('${t.id}')">
-      <div class="tramite-card-top">
-        <span class="card-category-badge">${t.categoria}</span>
-        <h3 class="tramite-card-title">${t.titulo}</h3>
-        <p class="tramite-card-desc">${t.resumen}</p>
-
-        <div class="tramite-meta-tags">
-          <div class="meta-item">
-            <span class="meta-label">Coste:</span>
-            <span class="meta-value">${t.coste}</span>
-          </div>
-          <div class="meta-item">
-            <span class="meta-label">Plazo:</span>
-            <span class="meta-value">${t.plazo}</span>
+  function buildRegionalCalloutHtml(tramite) {
+    const ccaa = getActiveCcaa();
+    if (!ccaa) {
+      return `
+        <div class="regional-callout">
+          <div>
+            <span class="regional-callout-kicker">Información por Comunidad Autónoma</span>
+            <p>Selecciona tu comunidad en la barra superior para ver tu servicio de empleo (DARDE), sede autonómica e impuestos locales.</p>
           </div>
         </div>
-
-        <div class="stamp-verified">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-          <span>Verificado: ${t.fecha_verificacion ? t.fecha_verificacion.split('(')[0].trim() : 'Normativa vigente'}</span>
-        </div>
-      </div>
-
-      <div class="card-actions">
-        <button class="btn-card-primary" onclick="openTramiteDetail('${t.id}')">
-          <span>Ver guía paso a paso</span>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
-        </button>
-        <button class="btn-card-secondary" title="Guardar trámite" onclick="event.stopPropagation(); quickSaveTramite('${t.id}')">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
-        </button>
-      </div>
-    </article>
-  `).join('');
-}
-
-function renderAssistedGuidance(o, grid) {
-  grid.innerHTML = `
-    <div style="grid-column: 1 / -1; background: #ffffff; border: 2px solid var(--primary); border-radius: 16px; padding: 2rem; box-shadow: var(--shadow-md);">
-      
-      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border); padding-bottom: 1rem;">
-        <span style="background: #dbeafe; color: #1e40af; font-weight: 800; font-size: 0.82rem; padding: 0.35rem 0.8rem; border-radius: 9999px; text-transform: uppercase;">
-          🏛️ Orientación Oficial Asistida en Tiempo Real
-        </span>
-        <button class="btn-back" onclick="resetSearch()">✕ Limpiar búsqueda y ver catálogo</button>
-      </div>
-
-      <h2 style="font-size: 1.85rem; font-weight: 800; color: var(--primary); line-height: 1.25; margin-bottom: 0.5rem;">
-        ${o.titulo}
-      </h2>
-      <p style="font-size: 1.1rem; color: var(--text-muted); margin-bottom: 1.25rem;">
-        ${o.resumen}
-      </p>
-
-      <!-- Resumen de metadatos -->
-      <div class="detail-summary-pills">
-        <div class="summary-box">
-          <div class="summary-box-title">Organismo competente</div>
-          <div class="summary-box-content">${o.organismo}</div>
-        </div>
-        <div class="summary-box accent-box">
-          <div class="summary-box-title">Plazo oficial</div>
-          <div class="summary-box-content">${o.plazo}</div>
-        </div>
-        <div class="summary-box success-box">
-          <div class="summary-box-title">Coste / Tasas</div>
-          <div class="summary-box-content">${o.coste}</div>
-        </div>
-      </div>
-
-      <!-- Pasos a seguir -->
-      <h3 class="detail-section-title" style="margin-top: 1.5rem;">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-        <span>Pasos oficiales que debes seguir paso a paso</span>
-      </h3>
-      <div class="steps-container">
-        ${o.pasos.map(p => `
-          <div class="step-card">
-            <div class="step-number-circle">${p.numero}</div>
-            <div class="step-body">
-              <h4>${p.titulo}</h4>
-              <p>${p.descripcion}</p>
-            </div>
-          </div>
-        `).join('')}
-      </div>
-
-      <!-- Documentación -->
-      <h3 class="detail-section-title">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
-        <span>Documentación que necesitarás preparar</span>
-      </h3>
-      <div class="docs-checklist-container" style="margin-bottom: 1.75rem;">
-        <div class="checklist-items">
-          ${o.documentos.map((d, i) => `
-            <label class="checklist-item">
-              <input type="checkbox" />
-              <span class="checklist-text">${d}</span>
-            </label>
-          `).join('')}
-        </div>
-      </div>
-
-      <!-- Consejos -->
-      ${o.consejos && o.consejos.length > 0 ? `
-        <div class="tips-container" style="margin-bottom: 2rem;">
-          <div class="tips-title">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-            <span>Consejos y claves para esta gestión</span>
-          </div>
-          <ul class="tips-list">
-            ${o.consejos.map(c => `<li>${c}</li>`).join('')}
-          </ul>
-        </div>
-      ` : ''}
-
-      <!-- Acciones directas -->
-      <div class="detail-action-bar" style="background: var(--bg-subtle); padding: 1.5rem; border-radius: 12px;">
-        <button class="btn-action-primary" onclick="openGeneratorForAssisted('${o.tipo}', '${escapeHtml(o.titulo)}', '${escapeHtml(o.organismo)}')">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>
-          <span>Generar Instancia / Escrito Oficial en PDF</span>
-        </button>
-
-        <button class="btn-action-secondary" onclick="saveAssistedTramite('${escapeHtml(o.titulo)}')">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
-          <span>Guardar en "Mis Trámites" con aviso de plazo</span>
-        </button>
-
-        <a href="${o.enlace_oficial}" target="_blank" rel="noopener noreferrer" class="btn-action-secondary" style="margin-left: auto;">
-          <span>Ir a la web oficial (${o.enlace_texto})</span>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
-        </a>
-      </div>
-
-    </div>
-  `;
-}
-
-function showAssistedModal(o) {
-  const grid = document.getElementById('tramitesGrid');
-  renderAssistedGuidance(o, grid);
-  window.scrollTo({ top: document.getElementById('catalogHeader').offsetTop - 80, behavior: 'smooth' });
-}
-
-function openGeneratorForAssisted(tipo, titulo, organismo) {
-  switchView('generator');
-  const select = document.getElementById('templateType');
-  select.value = 'instancia_general';
-  updateGeneratorFields('instancia_general');
-
-  // Pre-rellenar campos con la información del trámite asistido
-  document.getElementById('destinatarioNombre').value = organismo || 'Organismo Competente de la Administración Pública';
-  document.getElementById('referenciaContrato').value = titulo || 'Solicitud administrativa';
-  document.getElementById('explicacionHechos').value = `EXPONE: Que en relación al trámite '${titulo}', vengo a presentar la documentación acreditativa y a solicitar formalmente la tramitación y resolución expresa del expediente.`;
-  showToast('Formulario configurado con los datos del trámite');
-}
-
-function saveAssistedTramite(titulo) {
-  const daysStr = prompt(`¿En cuántos días vence el plazo de '${titulo}'? (ej: 30, 60, 180 días)`, '60');
-  if (daysStr === null) return;
-  const days = parseInt(daysStr) || 60;
-  const notes = prompt('Añade una nota o recordatorio personal (opcional):', 'Comprobar documentación requerida.') || '';
-
-  const id = 'asistido-' + Date.now();
-  saveTramiteToStorage(id, titulo, days, notes);
-}
-
-function escapeHtml(text) {
-  if (!text) return '';
-  return text.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-}
-
-function resetSearch() {
-  document.getElementById('searchInput').value = '';
-  AppState.searchQuery = '';
-  AppState.currentCategory = 'todas';
-  document.querySelectorAll('.filter-btn').forEach(b => {
-    b.classList.toggle('active', b.getAttribute('data-cat') === 'todas');
-  });
-  performSearch();
-}
-
-// ============================================================================
-// 4. Vista de Detalle (Ficha Completa del Trámite)
-// ============================================================================
-function openTramiteDetail(tramiteId) {
-  fetch(`/api/tramite/${tramiteId}`)
-    .then(res => res.json())
-    .then(t => {
-      AppState.activeTramite = t;
-      renderTramiteDetail(t);
-      switchView('detail');
-    })
-    .catch(err => {
-      console.error('Error abriendo trámite:', err);
-      showToast('Error al cargar la información del trámite');
-    });
-}
-
-function renderTramiteDetail(t) {
-  const container = document.getElementById('viewDetail');
-  const checkedForThis = AppState.checkedDocs[t.id] || [];
-
-  container.innerHTML = `
-    <div class="detail-top-nav">
-      <button class="btn-back" onclick="switchView('catalog')">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
-        <span>Volver al buscador de trámites</span>
-      </button>
-      <span class="card-category-badge" style="margin: 0;">${t.categoria}</span>
-    </div>
-
-    <div class="detail-header-block">
-      <h2 class="detail-title">${t.titulo}</h2>
-      <p class="detail-summary">${t.resumen}</p>
-      
-      <div class="stamp-verified" style="display: inline-flex; background: var(--success-light); padding: 0.4rem 0.8rem; border-radius: 6px; border: 1px solid rgba(5,150,105,0.2);">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-        <span><b>Datos contrastados con fuentes oficiales:</b> ${t.fecha_verificacion}</span>
-      </div>
-    </div>
-
-    <!-- Cajas informativas destacadas -->
-    <div class="detail-summary-pills">
-      <div class="summary-box">
-        <div class="summary-box-title">¿Cuánto cuesta?</div>
-        <div class="summary-box-content">${t.coste}</div>
-      </div>
-      <div class="summary-box accent-box">
-        <div class="summary-box-title">¿Cuál es el plazo legal?</div>
-        <div class="summary-box-content">${t.plazo}</div>
-      </div>
-      <div class="summary-box success-box">
-        <div class="summary-box-title">¿Dónde se hace?</div>
-        <div class="summary-box-content">${t.donde}</div>
-      </div>
-    </div>
-
-    <!-- Pasos numerados -->
-    <h3 class="detail-section-title">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-      <span>Pasos a seguir paso a paso</span>
-    </h3>
-    <div class="steps-container">
-      ${t.pasos.map(step => `
-        <div class="step-card">
-          <div class="step-number-circle">${step.numero}</div>
-          <div class="step-body">
-            <h4>${step.titulo}</h4>
-            <p>${step.descripcion}</p>
-          </div>
-        </div>
-      `).join('')}
-    </div>
-
-    <!-- Checklist interactivo de documentos -->
-    <h3 class="detail-section-title">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
-      <span>Documentos que necesitas preparar</span>
-    </h3>
-    <div class="docs-checklist-container">
-      <div class="docs-counter" id="docsCounter">
-        <span>Marca los papeles que ya tengas listos para llevar el control:</span>
-        <span id="docsProgressText" style="color: var(--accent); font-weight: 800;"></span>
-      </div>
-      <div class="checklist-items">
-        ${t.documentos.map((doc, idx) => {
-          const isChecked = checkedForThis.includes(idx);
-          return `
-            <label class="checklist-item ${isChecked ? 'checked' : ''}">
-              <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="handleDocCheckChange('${t.id}', ${idx}, this)" />
-              <span class="checklist-text">${doc}</span>
-            </label>
-          `;
-        }).join('')}
-      </div>
-    </div>
-
-    <!-- Consejos útiles -->
-    <div class="tips-container">
-      <div class="tips-title">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-        <span>Consejos para evitar que te rechacen el trámite</span>
-      </div>
-      <ul class="tips-list">
-        ${t.consejos.map(c => `<li>${c}</li>`).join('')}
-      </ul>
-    </div>
-
-    <!-- Barra inferior de acciones -->
-    <div class="detail-action-bar">
-      ${t.plantilla_carta ? `
-        <button class="btn-action-primary" onclick="openGeneratorWithTemplate('${t.plantilla_carta}')">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>
-          <span>Generar Carta Oficial en PDF</span>
-        </button>
-      ` : ''}
-
-      <button class="btn-action-secondary" onclick="promptSaveCurrentTramite()">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
-        <span>Guardar en "Mis Trámites"</span>
-      </button>
-
-      <button class="btn-share-inline" onclick="openShareModal('${escapeHtml(t.titulo)}', '${escapeHtml(t.resumen)}', '${t.id}')">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
-        <span>Compartir</span>
-      </button>
-
-      <a href="${t.enlace_oficial}" target="_blank" rel="noopener noreferrer" class="btn-action-secondary">
-        <span>Ir a la web oficial (${t.enlace_texto})</span>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
-      </a>
-    </div>
-  `;
-
-  updateDocProgressCounter(t.id, t.documentos.length);
-}
-
-function handleDocCheckChange(tramiteId, docIndex, checkbox) {
-  const label = checkbox.closest('.checklist-item');
-  if (label) label.classList.toggle('checked', checkbox.checked);
-
-  let checkedArr = AppState.checkedDocs[tramiteId] || [];
-  if (checkbox.checked) {
-    if (!checkedArr.includes(docIndex)) checkedArr.push(docIndex);
-  } else {
-    checkedArr = checkedArr.filter(i => i !== docIndex);
-  }
-
-  AppState.checkedDocs[tramiteId] = checkedArr;
-  localStorage.setItem('hagaclic_checked_docs', JSON.stringify(AppState.checkedDocs));
-
-  if (AppState.activeTramite && AppState.activeTramite.documentos) {
-    updateDocProgressCounter(tramiteId, AppState.activeTramite.documentos.length);
-  }
-}
-
-function updateDocProgressCounter(tramiteId, totalDocs) {
-  const checked = (AppState.checkedDocs[tramiteId] || []).length;
-  const label = document.getElementById('docsProgressText');
-  if (label) {
-    label.textContent = `${checked} de ${totalDocs} preparados`;
-  }
-}
-
-// ============================================================================
-// 5. Generador de Cartas en PDF
-// ============================================================================
-function initLetterGenerator() {
-  const form = document.getElementById('letterForm');
-  const templateSelect = document.getElementById('templateType');
-  const btnSubmit = document.getElementById('btnSubmitPdf');
-
-  templateSelect.addEventListener('change', () => {
-    updateGeneratorFields(templateSelect.value);
-  });
-
-  if (form) {
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
-      generateAndDownloadPdf();
-    });
-  }
-
-  if (btnSubmit) {
-    btnSubmit.addEventListener('click', (e) => {
-      e.preventDefault();
-      generateAndDownloadPdf();
-    });
-  }
-}
-
-function openGeneratorWithTemplate(templateType) {
-  switchView('generator');
-  const select = document.getElementById('templateType');
-  if (select) {
-    select.value = templateType;
-    updateGeneratorFields(templateType);
-  }
-}
-
-function updateGeneratorFields(templateType) {
-  const refLabel = document.getElementById('lblRefContrato');
-  const refHint = document.getElementById('hintRefContrato');
-  const fechaLabel = document.getElementById('lblFechaHecho');
-  const cuantiaLabel = document.getElementById('lblCuantia');
-  const cuantiaGroup = document.getElementById('groupCuantia');
-
-  if (templateType === 'baja_suministro') {
-    refLabel.textContent = 'Nº de Contrato, Teléfono o CUPS:';
-    refHint.textContent = 'Aparece en la parte superior de tu factura.';
-    fechaLabel.textContent = 'Fecha prevista para la baja (opcional):';
-    cuantiaGroup.style.display = 'none';
-  } else if (templateType === 'reclamar_fianza') {
-    refLabel.textContent = 'Dirección exacta del piso alquilado:';
-    refHint.textContent = 'Ejemplo: Calle Gran Vía 12, 3º B, 28013 Madrid.';
-    fechaLabel.textContent = 'Fecha de entrega efectiva de llaves:';
-    cuantiaLabel.textContent = 'Importe de la fianza a devolver (€):';
-    cuantiaGroup.style.display = 'flex';
-  } else if (templateType === 'instancia_general') {
-    refLabel.textContent = 'Petición concreta o asunto a solicitar:';
-    refHint.textContent = 'Ej: Solicitud de licencia de obras, devolución de ingresos, certificado...';
-    fechaLabel.textContent = 'Fecha de los hechos o ref. anterior (opcional):';
-    cuantiaGroup.style.display = 'none';
-  } else { // reclamacion_empresa
-    refLabel.textContent = 'Nº de Pedido, Ticket o Contrato:';
-    refHint.textContent = 'Código identificador de la compra o servicio.';
-    fechaLabel.textContent = 'Fecha de compra o contratación:';
-    cuantiaLabel.textContent = 'Importe reclamado o precio (€, opcional):';
-    cuantiaGroup.style.display = 'flex';
-  }
-}
-
-function generateAndDownloadPdf() {
-  const btnSubmit = document.getElementById('btnSubmitPdf');
-
-  const solicitanteNombre = document.getElementById('solicitanteNombre').value.trim();
-  const solicitanteNif = document.getElementById('solicitanteNif').value.trim();
-  const destinatarioNombre = document.getElementById('destinatarioNombre').value.trim();
-
-  if (!solicitanteNombre) {
-    alert('Por favor, indica tu nombre y apellidos en "Tus datos".');
-    document.getElementById('solicitanteNombre').focus();
-    return;
-  }
-  if (!solicitanteNif) {
-    alert('Por favor, indica tu DNI / NIE / Pasaporte en "Tus datos".');
-    document.getElementById('solicitanteNif').focus();
-    return;
-  }
-  if (!destinatarioNombre) {
-    alert('Por favor, indica el nombre de la empresa, casero o entidad destinataria.');
-    document.getElementById('destinatarioNombre').focus();
-    return;
-  }
-
-  btnSubmit.disabled = true;
-  btnSubmit.innerHTML = `<span>Generando documento oficial...</span>`;
-
-  const payload = {
-    template_type: document.getElementById('templateType').value,
-    solicitante_nombre: document.getElementById('solicitanteNombre').value.trim(),
-    solicitante_nif: document.getElementById('solicitanteNif').value.trim(),
-    solicitante_direccion: document.getElementById('solicitanteDireccion').value.trim(),
-    solicitante_telefono: document.getElementById('solicitanteTelefono').value.trim(),
-    solicitante_email: document.getElementById('solicitanteEmail').value.trim(),
-    destinatario_nombre: document.getElementById('destinatarioNombre').value.trim(),
-    destinatario_cif: document.getElementById('destinatarioCif').value.trim(),
-    destinatario_direccion: document.getElementById('destinatarioDireccion').value.trim(),
-    referencia_contrato: document.getElementById('referenciaContrato').value.trim(),
-    fecha_hecho: document.getElementById('fechaHecho').value.trim(),
-    cuantia: document.getElementById('cuantia').value.trim(),
-    explicacion_hechos: document.getElementById('explicacionHechos').value.trim(),
-    ciudad_firma: document.getElementById('ciudadFirma').value.trim(),
-    fecha_carta: new Date().toLocaleDateString('es-ES')
-  };
-
-  fetch('/api/generar-carta-pdf', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
-  })
-    .then(response => {
-      if (!response.ok) {
-        return response.json().then(json => { throw new Error(json.error || 'Error generando PDF'); });
-      }
-      return response.blob();
-    })
-    .then(blob => {
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.style.display = 'none';
-      a.href = url;
-      a.download = `carta_oficial_${payload.template_type}.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      
-      // Retrasar revocación para que los navegadores modernos no aborten la descarga del archivo
-      setTimeout(() => {
-        window.URL.revokeObjectURL(url);
-        a.remove();
-      }, 2500);
-
-      showToast('¡Carta oficial descargada con éxito!');
-    })
-    .catch(err => {
-      alert('Error: ' + err.message);
-    })
-    .finally(() => {
-      btnSubmit.disabled = false;
-      btnSubmit.innerHTML = `
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-        <span>Descargar Carta Formal en PDF</span>
       `;
-    });
-}
-
-function fillSampleData() {
-  const currentTemplate = document.getElementById('templateType').value;
-  document.getElementById('solicitanteNombre').value = 'María García López';
-  document.getElementById('solicitanteNif').value = '12345678X';
-  document.getElementById('solicitanteDireccion').value = 'Calle Gran Vía 24, 3º B, 28013 Madrid';
-  document.getElementById('solicitanteTelefono').value = '612 345 678';
-  document.getElementById('solicitanteEmail').value = 'maria.garcia@ejemplo.com';
-  document.getElementById('ciudadFirma').value = 'Madrid';
-
-  if (currentTemplate === 'baja_suministro') {
-    document.getElementById('destinatarioNombre').value = 'Telefónica de España S.A.';
-    document.getElementById('destinatarioCif').value = 'A-28015865';
-    document.getElementById('destinatarioDireccion').value = 'Servicio de Bajas y Atención al Cliente';
-    document.getElementById('referenciaContrato').value = 'Línea fija 912345678 / Contrato TEL-889900';
-    document.getElementById('fechaHecho').value = new Date().toLocaleDateString('es-ES');
-    document.getElementById('explicacionHechos').value = 'Habiendo cumplido el periodo de permanencia pactado, solicito la baja definitiva e inmediata del servicio de fibra y línea fija en el plazo legal de 2 días hábiles, rogando me indiquen el punto de entrega para devolver el router.';
-  } else if (currentTemplate === 'reclamar_fianza') {
-    document.getElementById('destinatarioNombre').value = 'Juan Propietario Arrendador';
-    document.getElementById('destinatarioCif').value = '';
-    document.getElementById('destinatarioDireccion').value = 'Calle Alcalá 50, 1º A, Madrid';
-    document.getElementById('referenciaContrato').value = 'Vivienda sita en Calle Princesa 10, 4º B, Madrid';
-    document.getElementById('fechaHecho').value = '15 de enero de 2025';
-    document.getElementById('cuantia').value = '850';
-    document.getElementById('explicacionHechos').value = 'Habiendo transcurrido más de 30 días naturales desde la entrega efectiva de llaves sin haberse acreditado desperfectos mediante facturas con IVA, requiero la devolución íntegra de la fianza legal depositada con sus intereses legales.';
-  } else if (currentTemplate === 'instancia_general') {
-    document.getElementById('destinatarioNombre').value = 'Ayuntamiento de Madrid - Distrito Centro';
-    document.getElementById('destinatarioCif').value = 'P-2807900B';
-    document.getElementById('destinatarioDireccion').value = 'Oficina de Atención a la Ciudadanía';
-    document.getElementById('referenciaContrato').value = 'Solicitud de vado permanente / licencia de obra';
-    document.getElementById('fechaHecho').value = new Date().toLocaleDateString('es-ES');
-    document.getElementById('explicacionHechos').value = 'EXPONE: Que habiendo realizado las adecuaciones técnicas requeridas en el local, SOLICITA se tenga por presentado este escrito y se sirva autorizar la concesión de la licencia municipal solicitada.';
-  } else { // reclamacion_empresa
-    document.getElementById('destinatarioNombre').value = 'Comercial Electrodomésticos S.L.';
-    document.getElementById('destinatarioCif').value = 'B-12345678';
-    document.getElementById('destinatarioDireccion').value = 'Departamento de Calidad y Postventa';
-    document.getElementById('referenciaContrato').value = 'Factura FAC-2025-0045';
-    document.getElementById('fechaHecho').value = '10 de diciembre de 2024';
-    document.getElementById('cuantia').value = '349';
-    document.getElementById('explicacionHechos').value = 'El televisor adquirido presentó un fallo en la pantalla dentro de los 3 años de garantía legal. Solicito formalmente la reparación o sustitución por una unidad idéntica sin coste alguno en el plazo de 10 días hábiles.';
-  }
-
-  showToast('Datos de ejemplo cargados en el formulario');
-}
-
-// ============================================================================
-// 6. Sección "Mis Trámites" (Persistencia Local en el Navegador)
-// ============================================================================
-function quickSaveTramite(tramiteId) {
-  const item = AppState.allTramites.find(t => t.id === tramiteId);
-  if (!item) return;
-
-  saveTramiteToStorage(item.id, item.titulo, 30, 'Iniciado desde el catálogo.');
-}
-
-function promptSaveCurrentTramite() {
-  if (!AppState.activeTramite) return;
-  const t = AppState.activeTramite;
-
-  const daysStr = prompt('¿En cuántos días vence el plazo legal de este trámite? (ejemplo: 15, 30)', '30');
-  if (daysStr === null) return;
-  const days = parseInt(daysStr) || 30;
-
-  const notes = prompt('Añade una nota o recordatorio personal (opcional):', 'Comprobar documentación y pedir cita previa.') || '';
-
-  saveTramiteToStorage(t.id, t.titulo, days, notes);
-}
-
-function saveTramiteToStorage(id, titulo, daysDeadline, notes) {
-  const now = new Date();
-  const deadline = new Date();
-  deadline.setDate(now.getDate() + daysDeadline);
-
-  const existingIndex = AppState.savedTramites.findIndex(x => x.id === id);
-  const entry = {
-    id: id,
-    titulo: titulo,
-    fechaInicio: now.toISOString(),
-    fechaLimite: deadline.toISOString(),
-    notas: notes,
-    completado: false,
-    stepsCompleted: []
-  };
-
-  if (existingIndex >= 0) {
-    AppState.savedTramites[existingIndex] = entry;
-    showToast('Trámite actualizado en "Mis Trámites"');
-  } else {
-    AppState.savedTramites.unshift(entry);
-    showToast('¡Trámite guardado en "Mis Trámites"!');
-  }
-
-  localStorage.setItem('hagaclic_saved_tramites', JSON.stringify(AppState.savedTramites));
-  updateSavedBadgeCount();
-  renderSavedTramites();
-}
-
-function updateSavedBadgeCount() {
-  const count = AppState.savedTramites.filter(x => !x.completado).length;
-  const badge = document.getElementById('savedCountBadge');
-  const mobileBadge = document.getElementById('mobileSavedCountBadge');
-  if (badge) {
-    badge.textContent = count;
-    badge.style.display = count > 0 ? 'inline-block' : 'none';
-  }
-  if (mobileBadge) {
-    mobileBadge.textContent = count;
-    mobileBadge.style.display = count > 0 ? 'flex' : 'none';
-  }
-}
-
-// (renderSavedTramites, toggleCompleteSaved, deleteSavedTramite moved to section 10 - Timeline Visual)
-
-// ============================================================================
-// 7. Utilidad: Notificaciones Toast
-// ============================================================================
-function showToast(message) {
-  const existing = document.querySelector('.toast-msg');
-  if (existing) existing.remove();
-
-  const toast = document.createElement('div');
-  toast.className = 'toast-msg';
-  toast.innerHTML = `
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-    <span>${message}</span>
-  `;
-  document.body.appendChild(toast);
-
-  setTimeout(() => {
-    toast.style.transition = 'opacity 0.3s';
-    toast.style.opacity = '0';
-    setTimeout(() => toast.remove(), 300);
-  }, 3200);
-}
-
-// ============================================================================
-// 8. Dark Mode
-// ============================================================================
-function initDarkMode() {
-  const btnDark = document.getElementById('btnToggleDark');
-  const iconEl = document.getElementById('darkModeIcon');
-  const labelEl = document.getElementById('darkModeLabel');
-
-  // Check localStorage first, then system preference
-  let savedPref = localStorage.getItem('hagaclic_dark_mode');
-  if (savedPref === null) {
-    // Auto-detect
-    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-      savedPref = 'true';
-    } else {
-      savedPref = 'false';
     }
-  }
+    let title = `Sede autonómica en ${ccaa.name}`;
+    let body = `Accede a los trámites y registros electrónicos oficiales de ${ccaa.name}.`;
+    let linkUrl = ccaa.sede_url;
+    let linkText = `Abrir sede de ${ccaa.name}`;
 
-  function applyDark(active) {
-    document.documentElement.classList.toggle('dark-mode', active);
-    if (iconEl) iconEl.textContent = active ? '☀️' : '🌙';
-    if (labelEl) labelEl.textContent = active ? 'Modo Claro' : 'Modo Oscuro';
-    if (btnDark) {
-      if (active) {
-        btnDark.style.background = '#fbbf24';
-        btnDark.style.color = '#0f172a';
-        btnDark.style.borderColor = '#f59e0b';
-      } else {
-        btnDark.style.background = 'rgba(255, 255, 255, 0.15)';
-        btnDark.style.color = '#ffffff';
-        btnDark.style.borderColor = 'rgba(255, 255, 255, 0.3)';
-      }
-    }
-  }
-
-  applyDark(savedPref === 'true');
-
-  if (btnDark) {
-    btnDark.addEventListener('click', () => {
-      const isActive = document.documentElement.classList.contains('dark-mode');
-      const newState = !isActive;
-      applyDark(newState);
-      localStorage.setItem('hagaclic_dark_mode', newState);
-      showToast(newState ? 'Modo oscuro activado 🌙' : 'Modo claro activado ☀️');
-    });
-  }
-
-  // Listen for system changes
-  if (window.matchMedia) {
-    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
-      if (localStorage.getItem('hagaclic_dark_mode') === null) {
-        applyDark(e.matches);
-      }
-    });
-  }
-}
-
-// ============================================================================
-// 9. Share Modal (WhatsApp, Email, Copy, Print, QR)
-// ============================================================================
-let _shareData = {};
-
-function openShareModal(titulo, resumen, tramiteId) {
-  _shareData = { titulo, resumen, tramiteId };
-  const pageUrl = window.location.origin + '/?tramite=' + (tramiteId || '');
-  const shareText = `📝 Trámite: ${titulo}\n${resumen}\n\n🔗 Más info: ${pageUrl}\n\n(Vía HagaClic - Asistente de Trámites de España)`;
-
-  const overlay = document.createElement('div');
-  overlay.className = 'share-overlay';
-  overlay.id = 'shareOverlay';
-  overlay.onclick = (e) => { if (e.target === overlay) closeShareModal(); };
-
-  overlay.innerHTML = `
-    <div class="share-modal">
-      <div class="share-modal-header">
-        <h3>Compartir trámite</h3>
-        <button class="share-modal-close" onclick="closeShareModal()">✕</button>
-      </div>
-      <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 1.25rem; font-weight: 600;">${titulo}</p>
-      <div class="share-options-grid">
-        <button class="share-option-btn whatsapp" onclick="shareWhatsApp()">
-          <span class="share-option-icon">📱</span>
-          <span>WhatsApp</span>
-        </button>
-        <button class="share-option-btn email" onclick="shareEmail()">
-          <span class="share-option-icon">📧</span>
-          <span>Email</span>
-        </button>
-        <button class="share-option-btn copy" onclick="shareCopy()">
-          <span class="share-option-icon">📋</span>
-          <span>Copiar</span>
-        </button>
-        <button class="share-option-btn print" onclick="sharePrint()">
-          <span class="share-option-icon">🖨️</span>
-          <span>Imprimir</span>
-        </button>
-      </div>
-      <div class="share-qr-section">
-        <p>📲 Escanea el código QR para acceder desde otro dispositivo</p>
-        <canvas id="shareQrCanvas" width="150" height="150"></canvas>
-      </div>
-    </div>
-  `;
-
-  document.body.appendChild(overlay);
-  generateQR(pageUrl);
-}
-
-function closeShareModal() {
-  const overlay = document.getElementById('shareOverlay');
-  if (overlay) overlay.remove();
-}
-
-function shareWhatsApp() {
-  const pageUrl = window.location.origin + '/?tramite=' + (_shareData.tramiteId || '');
-  const text = `📝 *${_shareData.titulo}*\n${_shareData.resumen}\n\n🔗 ${pageUrl}\n\n_(Vía HagaClic)_`;
-  window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
-  showToast('Abriendo WhatsApp...');
-  closeShareModal();
-}
-
-function shareEmail() {
-  const pageUrl = window.location.origin + '/?tramite=' + (_shareData.tramiteId || '');
-  const subject = `Información sobre trámite: ${_shareData.titulo}`;
-  const body = `Hola,\n\nTe comparto información sobre este trámite:\n\n${_shareData.titulo}\n${_shareData.resumen}\n\nMás info: ${pageUrl}\n\n(Enviado desde HagaClic - Asistente de Trámites de España)`;
-  window.location.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-  showToast('Abriendo correo electrónico...');
-  closeShareModal();
-}
-
-function shareCopy() {
-  const pageUrl = window.location.origin + '/?tramite=' + (_shareData.tramiteId || '');
-  const text = `📝 ${_shareData.titulo}\n${_shareData.resumen}\n🔗 ${pageUrl}`;
-  navigator.clipboard.writeText(text).then(() => {
-    showToast('¡Copiado al portapapeles!');
-    closeShareModal();
-  }).catch(() => {
-    // Fallback
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    document.body.appendChild(ta);
-    ta.select();
-    document.execCommand('copy');
-    ta.remove();
-    showToast('¡Copiado al portapapeles!');
-    closeShareModal();
-  });
-}
-
-function sharePrint() {
-  closeShareModal();
-  setTimeout(() => window.print(), 300);
-}
-
-// Simple QR Code generator (canvas-based, no external deps)
-function generateQR(url) {
-  const canvas = document.getElementById('shareQrCanvas');
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-  const size = 150;
-  canvas.width = size;
-  canvas.height = size;
-  
-  // Simple QR-like visual with the URL encoded as a pattern
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, size, size);
-  
-  // Generate a deterministic pattern from the URL
-  const modules = 21;
-  const cellSize = Math.floor(size / modules);
-  const offset = Math.floor((size - cellSize * modules) / 2);
-  
-  ctx.fillStyle = '#000000';
-  
-  // Position detection patterns (3 corners)
-  function drawFinderPattern(x, y) {
-    // Outer
-    ctx.fillRect(offset + x * cellSize, offset + y * cellSize, 7 * cellSize, 7 * cellSize);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(offset + (x+1) * cellSize, offset + (y+1) * cellSize, 5 * cellSize, 5 * cellSize);
-    ctx.fillStyle = '#000000';
-    ctx.fillRect(offset + (x+2) * cellSize, offset + (y+2) * cellSize, 3 * cellSize, 3 * cellSize);
-  }
-  
-  drawFinderPattern(0, 0);
-  drawFinderPattern(modules - 7, 0);
-  drawFinderPattern(0, modules - 7);
-  
-  // Data modules - simple hash-based pattern
-  let hash = 0;
-  for (let i = 0; i < url.length; i++) {
-    hash = ((hash << 5) - hash + url.charCodeAt(i)) | 0;
-  }
-  
-  for (let row = 0; row < modules; row++) {
-    for (let col = 0; col < modules; col++) {
-      // Skip finder patterns
-      if ((row < 8 && col < 8) || (row < 8 && col > modules - 9) || (row > modules - 9 && col < 8)) continue;
-      
-      const bit = ((hash * (row * modules + col + 1)) >>> 0) % 3;
-      if (bit === 0) {
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(offset + col * cellSize, offset + row * cellSize, cellSize, cellSize);
-      }
-    }
-  }
-  
-  // Center label
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(size/2 - 22, size/2 - 8, 44, 16);
-  ctx.fillStyle = '#0f2942';
-  ctx.font = 'bold 9px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('HAGACLIC', size/2, size/2 + 4);
-}
-
-// ============================================================================
-// 10. Timeline Visual - Mis Trámites (Mejora 3)
-// ============================================================================
-function renderSavedTramites() {
-  const container = document.getElementById('savedListContainer');
-  if (!container) return;
-
-  if (AppState.savedTramites.length === 0) {
-    container.innerHTML = `
-      <div style="text-align: center; padding: 3rem 1rem; border: 1px dashed var(--border-strong); border-radius: 12px;">
-        <p style="font-size: 1.15rem; font-weight: 700; color: var(--primary); margin-bottom: 0.5rem;">No tienes ningún trámite guardado todavía.</p>
-        <p style="color: var(--text-muted); margin-bottom: 1.5rem;">Explora los trámites del catálogo y pulsa "Guardar" para tener control visual sobre los plazos y fases.</p>
-        <button class="btn-card-primary" onclick="switchView('catalog')" style="display: inline-flex; width: auto; margin: 0 auto;">Buscar un trámite</button>
-      </div>
-    `;
-    return;
-  }
-
-  const now = new Date();
-
-  container.innerHTML = AppState.savedTramites.map((t, idx) => {
-    const deadline = new Date(t.fechaLimite);
-    const diffTime = deadline - now;
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    const stepsCompleted = t.stepsCompleted || [];
-
-    // Find the tramite steps from catalog
-    const catalogItem = AppState.allTramites.find(x => x.id === t.id);
-    const steps = catalogItem ? catalogItem.pasos : [];
-    const totalSteps = steps.length || 1;
-    const completedCount = Math.min(stepsCompleted.length, totalSteps);
-    const progressPercent = Math.round((completedCount / totalSteps) * 100);
-    const isAllDone = t.completado || progressPercent === 100;
-
-    // Deadline badge
-    let badgeClass = 'safe';
-    let badgeText = `🟢 En plazo: quedan ${diffDays} días`;
-    if (isAllDone) {
-      badgeClass = 'done';
-      badgeText = '✅ Completado';
-    } else if (diffDays < 0) {
-      badgeClass = 'urgent';
-      badgeText = `⚠️ Plazo vencido (${Math.abs(diffDays)} días tarde)`;
-    } else if (diffDays <= 5) {
-      badgeClass = 'urgent';
-      badgeText = `🔴 ¡Urgente! Vence en ${diffDays} día${diffDays !== 1 ? 's' : ''}`;
-    } else if (diffDays <= 15) {
-      badgeClass = 'warning';
-      badgeText = `🟡 Atención: quedan ${diffDays} días`;
-    }
-
-    // Donut SVG
-    const radius = 28;
-    const circumference = 2 * Math.PI * radius;
-    const strokeDashoffset = circumference - (progressPercent / 100) * circumference;
-    const donutColor = isAllDone ? '#34d399' : progressPercent > 50 ? '#3b82f6' : '#f59e0b';
-
-    // Timeline steps HTML
-    let stepsHtml = '';
-    if (steps.length > 0) {
-      stepsHtml = `<div class="timeline-steps">${steps.map((s, si) => {
-        const isDone = stepsCompleted.includes(si);
-        const isActive = !isDone && (si === 0 || stepsCompleted.includes(si - 1));
-        const stateClass = isDone ? 'completed' : isActive ? 'active' : '';
-        return `
-          <div class="timeline-step ${stateClass}">
-            <div class="timeline-step-dot"></div>
-            <span class="timeline-step-label">${s.titulo}</span>
-            <button class="timeline-step-toggle" onclick="toggleTimelineStep(${idx}, ${si})">
-              ${isDone ? 'Deshacer' : 'Hecho ✓'}
-            </button>
-          </div>
-        `;
-      }).join('')}</div>`;
+    if (tramite.id === 'prestacion-desempleo-sepe') {
+      title = `DARDE en ${ccaa.name}: ${ccaa.empleo_nombre}`;
+      body = 'Recuerda inscribirte y renovar la demanda de empleo en tu servicio autonómico antes de solicitar la prestación estatal en el SEPE.';
+      linkUrl = ccaa.empleo_url;
+      linkText = 'Ir a empleo autonómico';
+    } else if (tramite.id === 'transferencia-vehiculo-dgt') {
+      title = `ITP en ${ccaa.name}: ${ccaa.itp_general}`;
+      body = ccaa.itp_nota;
+      linkUrl = ccaa.sede_url;
+      linkText = `Hacienda / Sede ${ccaa.name}`;
+    } else if (tramite.id === 'herencia-sucesiones') {
+      title = `Sucesiones en ${ccaa.name}`;
+      body = ccaa.sucesiones_nota;
+      linkUrl = ccaa.sede_url;
+      linkText = `Hacienda / Sede ${ccaa.name}`;
     }
 
     return `
-      <div class="timeline-card ${isAllDone ? 'completed' : ''}" id="timeline-card-${idx}">
-        <div class="timeline-card-header">
-          <div class="timeline-card-info">
-            <h4>${t.titulo}</h4>
-            <div class="timeline-card-meta">
-              <span class="deadline-badge ${badgeClass}">${badgeText}</span>
-              <span>Inicio: ${new Date(t.fechaInicio).toLocaleDateString('es-ES')}</span>
-              <span>Límite: ${deadline.toLocaleDateString('es-ES')}</span>
-            </div>
-            ${t.notas ? `<p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.5rem; background: var(--bg-subtle); padding: 0.4rem 0.6rem; border-radius: 4px;"><strong>Nota:</strong> ${t.notas}</p>` : ''}
-          </div>
-          <div class="donut-progress">
-            <svg width="68" height="68">
-              <circle cx="34" cy="34" r="${radius}" fill="none" stroke="var(--border)" stroke-width="6"></circle>
-              <circle cx="34" cy="34" r="${radius}" fill="none" stroke="${donutColor}" stroke-width="6" 
-                stroke-dasharray="${circumference}" stroke-dashoffset="${strokeDashoffset}" 
-                stroke-linecap="round" style="transition: stroke-dashoffset 0.6s ease;"></circle>
-            </svg>
-            <div class="donut-progress-text">${progressPercent}%</div>
-          </div>
+      <div class="regional-callout">
+        <div>
+          <span class="regional-callout-kicker">${escapeHtml(title)}</span>
+          <p>${escapeHtml(body)}</p>
         </div>
-
-        ${stepsHtml}
-
-        <div class="timeline-card-actions">
-          <button class="btn-access" style="background: var(--bg-subtle); color: var(--text-main); border: 1px solid var(--border);" onclick="openTramiteDetail('${t.id}')">
-            Ver guía
-          </button>
-          <button class="btn-access" style="background: ${isAllDone ? '#f1f5f9' : 'var(--success-light)'}; color: ${isAllDone ? '#475569' : 'var(--success)'}; border: 1px solid currentColor;" onclick="toggleCompleteSaved(${idx})">
-            ${isAllDone ? 'Reabrir' : 'Completar todo ✓'}
-          </button>
-          <button class="btn-access" style="background: var(--danger-light); color: var(--danger); border: 1px solid var(--danger);" title="Eliminar" onclick="deleteSavedTramite(${idx})">
-            ✕
-          </button>
-        </div>
+        <a href="${escapeHtml(safeUrl(linkUrl))}" target="_blank" rel="noopener noreferrer" class="btn-secondary btn-sm">${escapeHtml(linkText)} ↗</a>
       </div>
     `;
-  }).join('');
-}
-
-function toggleTimelineStep(tramiteIdx, stepIdx) {
-  const t = AppState.savedTramites[tramiteIdx];
-  if (!t.stepsCompleted) t.stepsCompleted = [];
-  
-  const pos = t.stepsCompleted.indexOf(stepIdx);
-  if (pos >= 0) {
-    t.stepsCompleted.splice(pos, 1);
-  } else {
-    t.stepsCompleted.push(stepIdx);
   }
 
-  // Check if all steps are done
-  const catalogItem = AppState.allTramites.find(x => x.id === t.id);
-  const totalSteps = catalogItem ? catalogItem.pasos.length : 0;
-  if (totalSteps > 0 && t.stepsCompleted.length >= totalSteps) {
-    t.completado = true;
-    // Show confetti
-    setTimeout(() => {
-      const card = document.getElementById(`timeline-card-${tramiteIdx}`);
-      if (card) {
-        const burst = document.createElement('div');
-        burst.className = 'confetti-burst';
-        burst.textContent = '🎉';
-        card.appendChild(burst);
-        setTimeout(() => burst.remove(), 1000);
+  // ========================================================================
+  // 2. Navegación y View Transitions
+  // ========================================================================
+  function initNavigation() {
+    document.getElementById('btnBrandHome')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      switchView('catalog');
+    });
+
+    document.querySelectorAll('.nav-btn[data-target], .mobile-nav-btn[data-target]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        switchView(btn.getAttribute('data-target'));
+      });
+    });
+
+    document.querySelectorAll('.dossier-link[data-jump]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const dest = btn.getAttribute('data-jump');
+        if (dest === 'chat') {
+          setChatOpen(true);
+        } else {
+          switchView(dest);
+        }
+      });
+    });
+
+    document.getElementById('btnMobileChat')?.addEventListener('click', () => {
+      setChatOpen(!State.chatOpen);
+    });
+
+    document.getElementById('btnAddAnother')?.addEventListener('click', () => switchView('catalog'));
+  }
+
+  function applyViewDOM(viewName) {
+    const hero = document.querySelector('.hero');
+    const views = {
+      catalog: document.getElementById('viewCatalog'),
+      detail: document.getElementById('viewDetail'),
+      generator: document.getElementById('viewGenerator'),
+      saved: document.getElementById('viewSaved'),
+      calculator: document.getElementById('viewCalculator'),
+    };
+    Object.values(views).forEach((el) => { if (el) el.hidden = true; });
+    if (views[viewName]) views[viewName].hidden = false;
+    if (hero) hero.hidden = viewName !== 'catalog';
+
+    document.querySelectorAll('.nav-btn[data-target], .mobile-nav-btn[data-target]').forEach((btn) => {
+      const isCurrent = btn.getAttribute('data-target') === viewName;
+      btn.classList.toggle('active', isCurrent);
+      if (isCurrent) btn.setAttribute('aria-current', 'page');
+      else btn.removeAttribute('aria-current');
+    });
+
+    if (viewName === 'saved') renderSavedTramites();
+    if (viewName === 'generator') renderLivePreview();
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  function switchView(viewName) {
+    const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (document.startViewTransition && !prefersReduced) {
+      document.startViewTransition(() => applyViewDOM(viewName));
+    } else {
+      applyViewDOM(viewName);
+    }
+  }
+
+  function initGlobalShortcuts() {
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && State.chatOpen) {
+        setChatOpen(false);
+        return;
       }
-    }, 100);
-    showToast('¡Trámite completado al 100%! 🎉');
+      const tag = (e.target && e.target.tagName) || '';
+      const inField = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+      if ((e.key === '/' && !inField) || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k')) {
+        e.preventDefault();
+        switchView('catalog');
+        const input = document.getElementById('searchInput');
+        if (input) {
+          input.focus();
+          input.select();
+        }
+      }
+    });
   }
 
-  localStorage.setItem('hagaclic_saved_tramites', JSON.stringify(AppState.savedTramites));
-  updateSavedBadgeCount();
-  renderSavedTramites();
-}
+  // ========================================================================
+  // 3. Buscador en Lenguaje Natural, Filtros y Orientación
+  // ========================================================================
+  function initSearchAndFilters() {
+    const form = document.getElementById('searchForm');
+    const input = document.getElementById('searchInput');
+    const clearBtn = document.getElementById('btnClearSearch');
+    let timer = null;
 
-function toggleCompleteSaved(idx) {
-  AppState.savedTramites[idx].completado = !AppState.savedTramites[idx].completado;
-  if (AppState.savedTramites[idx].completado) {
-    // Mark all steps as completed
-    const catalogItem = AppState.allTramites.find(x => x.id === AppState.savedTramites[idx].id);
-    if (catalogItem && catalogItem.pasos) {
-      AppState.savedTramites[idx].stepsCompleted = catalogItem.pasos.map((_, i) => i);
+    const syncClearBtn = () => {
+      if (clearBtn) clearBtn.hidden = !input.value.trim();
+    };
+
+    input.addEventListener('input', () => {
+      syncClearBtn();
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        State.searchQuery = input.value.trim();
+        performSearch(false);
+      }, 220);
+    });
+
+    clearBtn?.addEventListener('click', () => {
+      resetSearch();
+      input.focus();
+    });
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      State.searchQuery = input.value.trim();
+      switchView('catalog');
+      performSearch(true);
+    });
+
+    document.querySelectorAll('.query-chip[data-query]').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const q = chip.getAttribute('data-query') || '';
+        input.value = q;
+        syncClearBtn();
+        State.searchQuery = q;
+        switchView('catalog');
+        performSearch(true);
+      });
+    });
+
+    document.querySelectorAll('#filterPills .filter-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#filterPills .filter-btn').forEach((b) => {
+          b.classList.remove('active');
+          b.setAttribute('aria-pressed', 'false');
+        });
+        btn.classList.add('active');
+        btn.setAttribute('aria-pressed', 'true');
+        State.currentCategory = btn.getAttribute('data-cat') || 'todas';
+        performSearch(false);
+      });
+    });
+  }
+
+  function loadInitialTramites() {
+    const handleLoaded = (list) => {
+      State.allTramites = list || [];
+      const heroCount = document.getElementById('heroStatCount');
+      if (heroCount) heroCount.textContent = String(State.allTramites.length);
+      renderTramitesGrid(State.allTramites, null, false);
+      checkDeepLink();
+    };
+
+    if (State.isStatic && window.__HAGACLIC_DATA__) {
+      handleLoaded(window.__HAGACLIC_DATA__.tramites);
+      return;
     }
-  } else {
-    AppState.savedTramites[idx].stepsCompleted = [];
-  }
-  localStorage.setItem('hagaclic_saved_tramites', JSON.stringify(AppState.savedTramites));
-  updateSavedBadgeCount();
-  renderSavedTramites();
-}
 
-function deleteSavedTramite(idx) {
-  if (confirm('¿Deseas eliminar este trámite de tu lista guardada?')) {
-    AppState.savedTramites.splice(idx, 1);
-    localStorage.setItem('hagaclic_saved_tramites', JSON.stringify(AppState.savedTramites));
-    updateSavedBadgeCount();
+    fetch('/api/tramites')
+      .then((res) => res.json())
+      .then((data) => handleLoaded(data.tramites || []))
+      .catch(() => {
+        showToast('No se pudo conectar con el catálogo de trámites');
+      });
+  }
+
+  function checkDeepLink() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const id = params.get('tramite');
+      if (id && /^[a-z0-9-]{1,64}$/.test(id)) {
+        const found = State.allTramites.find((t) => t.id === id);
+        if (found) openTramiteDetail(found.id);
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  function performSearch(shouldScroll) {
+    const scrollToCatalog = () => {
+      if (!shouldScroll) return;
+      const header = document.getElementById('catalogHeader');
+      if (header) {
+        const y = header.getBoundingClientRect().top + window.scrollY - 76;
+        window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+      }
+    };
+
+    if (State.isStatic && window.HagaClicEngine) {
+      const data = window.HagaClicEngine.queryCatalog(window.__HAGACLIC_DATA__, State.searchQuery, State.currentCategory);
+      renderTramitesGrid(data.tramites, data.orientacion_asistida, data.priorizar_orientacion);
+      scrollToCatalog();
+      return;
+    }
+
+    const url = `/api/tramites?q=${encodeURIComponent(State.searchQuery)}&categoria=${encodeURIComponent(State.currentCategory)}`;
+    fetch(url)
+      .then((r) => r.json())
+      .then((data) => {
+        renderTramitesGrid(data.tramites || [], data.orientacion_asistida, Boolean(data.priorizar_orientacion));
+        scrollToCatalog();
+      })
+      .catch(() => {
+        showToast('Error al consultar el buscador');
+      });
+  }
+
+  function attachCardSpotlight(container) {
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) return;
+    container.querySelectorAll('.tramite-card').forEach((card) => {
+      card.addEventListener('pointermove', (e) => {
+        const r = card.getBoundingClientRect();
+        card.style.setProperty('--mx', `${e.clientX - r.left}px`);
+        card.style.setProperty('--my', `${e.clientY - r.top}px`);
+      });
+    });
+  }
+
+  function renderTramitesGrid(tramites, orientacion, priorizarOrientacion) {
+    const grid = document.getElementById('tramitesGrid');
+    const countLabel = document.getElementById('catalogCount');
+    if (!grid || !countLabel) return;
+
+    State.activeAssisted = orientacion || null;
+
+    if (priorizarOrientacion && orientacion && State.searchQuery.length >= 3) {
+      countLabel.textContent = 'Orientación oficial asistida en tiempo real';
+      renderAssistedFull(orientacion, grid);
+      return;
+    }
+
+    if (!tramites || tramites.length === 0) {
+      countLabel.textContent = '0 trámites en catálogo';
+      grid.innerHTML = `
+        <div class="empty-search-box">
+          <h3 class="detail-subhead">No hay una ficha exacta en el catálogo</h3>
+          <p class="panel-lead" style="margin:0 auto 1.25rem;">
+            Puedes redactar una <strong>Instancia General Administrativa (Ley 39/2015)</strong> válida ante cualquier organismo o consultar al asistente.
+          </p>
+          <div style="display:flex;gap:0.6rem;justify-content:center;flex-wrap:wrap;">
+            <button type="button" class="btn-primary" data-empty-act="instancia">Generar Instancia PDF</button>
+            <button type="button" class="btn-secondary" data-empty-act="chat">Preguntar al asistente</button>
+            <button type="button" class="btn-ghost" data-empty-act="reset">Ver todo el catálogo</button>
+          </div>
+        </div>
+      `;
+      grid.querySelector('[data-empty-act="instancia"]')?.addEventListener('click', () => openGeneratorWithTemplate('instancia_general'));
+      grid.querySelector('[data-empty-act="chat"]')?.addEventListener('click', () => {
+        setChatOpen(true);
+        if (State.searchQuery) sendChatMessage(State.searchQuery);
+      });
+      grid.querySelector('[data-empty-act="reset"]')?.addEventListener('click', resetSearch);
+      return;
+    }
+
+    countLabel.textContent = `${tramites.length} trámite${tramites.length !== 1 ? 's' : ''} disponible${tramites.length !== 1 ? 's' : ''}`;
+
+    const savedSet = new Set(State.savedTramites.map((x) => x.id));
+    let bannerHtml = '';
+    if (orientacion && State.searchQuery.length >= 3 && orientacion.tipo !== 'instancia-general-ciudadana') {
+      bannerHtml = `
+        <div class="assisted-banner">
+          <span class="section-kicker">Orientación complementaria · ${escapeHtml(orientacion.organismo)}</span>
+          <h3 class="card-title" style="margin-bottom:0.3rem;">${escapeHtml(orientacion.titulo)}</h3>
+          <p class="card-desc" style="margin-bottom:0;">${escapeHtml(orientacion.resumen)}</p>
+          <div class="assisted-banner-actions">
+            <button type="button" class="btn-primary" id="btnShowAssistedFull">Ver guía asistida completa</button>
+            <a href="${escapeHtml(safeUrl(orientacion.enlace_oficial))}" target="_blank" rel="noopener noreferrer" class="btn-secondary">${escapeHtml(orientacion.enlace_texto || 'Web oficial')} ↗</a>
+          </div>
+        </div>
+      `;
+    }
+
+    const cardsHtml = tramites.map((t, idx) => {
+      const num = String(idx + 1).padStart(2, '0');
+      const isSaved = savedSet.has(t.id);
+      const verifShort = t.fecha_verificacion ? t.fecha_verificacion.split('(')[0].trim() : 'Normativa vigente';
+      return `
+        <article class="tramite-card" style="--i:${idx}" data-open-id="${escapeHtml(t.id)}" tabindex="0" aria-label="${escapeHtml(t.titulo)}">
+          <div>
+            <div class="card-top-row">
+              <span class="card-cat">${escapeHtml(t.categoria)}</span>
+              <span class="card-index">[${num}]</span>
+            </div>
+            <div class="card-icon-row">
+              ${categoryVectorIcon(t.categoria)}
+              <h3 class="card-title">${escapeHtml(t.titulo)}</h3>
+            </div>
+            <p class="card-desc">${escapeHtml(t.resumen)}</p>
+            <div class="card-facts">
+              <div class="fact-row"><span class="fact-key">Coste</span><span class="fact-val">${escapeHtml(t.coste)}</span></div>
+              <div class="fact-row"><span class="fact-key">Plazo</span><span class="fact-val">${escapeHtml(t.plazo)}</span></div>
+            </div>
+            <div class="verified-line">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <span>Verificado: ${escapeHtml(verifShort)}</span>
+            </div>
+          </div>
+          <div class="card-actions">
+            <button type="button" class="card-cta" data-open-btn="${escapeHtml(t.id)}">
+              <span>Ver guía paso a paso</span>
+              <svg class="arrow-shift" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </button>
+            <button type="button" class="card-save-btn ${isSaved ? 'is-saved' : ''}" data-save-id="${escapeHtml(t.id)}" aria-label="${isSaved ? 'Actualizar en Mis Trámites' : 'Guardar en Mis Trámites'}" title="${isSaved ? 'Guardado' : 'Guardar trámite'}">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="${isSaved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+            </button>
+          </div>
+        </article>
+      `;
+    }).join('');
+
+    grid.innerHTML = bannerHtml + cardsHtml;
+
+    grid.querySelector('#btnShowAssistedFull')?.addEventListener('click', () => {
+      if (State.activeAssisted) renderAssistedFull(State.activeAssisted, grid);
+    });
+
+    grid.querySelectorAll('.tramite-card[data-open-id]').forEach((card) => {
+      const id = card.getAttribute('data-open-id');
+      card.addEventListener('click', (e) => {
+        if (e.target.closest('button')) return;
+        openTramiteDetail(id);
+      });
+      card.addEventListener('keydown', (e) => {
+        if (e.target === card && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          openTramiteDetail(id);
+        }
+      });
+    });
+
+    grid.querySelectorAll('[data-open-btn]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openTramiteDetail(btn.getAttribute('data-open-btn'));
+      });
+    });
+
+    grid.querySelectorAll('[data-save-id]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const id = btn.getAttribute('data-save-id');
+        const item = State.allTramites.find((x) => x.id === id);
+        if (item) openSaveDialog(item.id, item.titulo, item.plazo_dias_sugerido || 30, 'Iniciado desde el catálogo.');
+      });
+    });
+
+    attachCardSpotlight(grid);
+  }
+
+  function renderAssistedFull(o, grid) {
+    const pasosHtml = (o.pasos || []).map((p) => `
+      <div class="step-row">
+        <div class="step-num">${escapeHtml(String(p.numero).padStart(2, '0'))}</div>
+        <div><h4>${escapeHtml(p.titulo)}</h4><p>${escapeHtml(p.descripcion)}</p></div>
+      </div>
+    `).join('');
+
+    const docsHtml = (o.documentos || []).map((d) => `
+      <label class="checklist-item">
+        <input type="checkbox">
+        <span>${escapeHtml(d)}</span>
+      </label>
+    `).join('');
+
+    const tipsHtml = o.consejos && o.consejos.length
+      ? `<div class="tips-box"><h4>Claves prácticas</h4><ul>${o.consejos.map((c) => `<li>${escapeHtml(c)}</li>`).join('')}</ul></div>`
+      : '';
+
+    grid.innerHTML = `
+      <article class="assisted-full">
+        <div class="detail-nav-row">
+          <span class="section-kicker" style="margin:0;">Orientación oficial asistida</span>
+          <button type="button" class="btn-secondary" id="btnResetAssisted">Volver al catálogo</button>
+        </div>
+        <h2 class="detail-title">${escapeHtml(o.titulo)}</h2>
+        <p class="detail-summary">${escapeHtml(o.resumen)}</p>
+        <div class="detail-facts-grid">
+          <div class="detail-fact-cell"><h3>Organismo</h3><p>${escapeHtml(o.organismo)}</p></div>
+          <div class="detail-fact-cell"><h3>Plazo oficial</h3><p>${escapeHtml(o.plazo)}</p></div>
+          <div class="detail-fact-cell"><h3>Coste / Tasas</h3><p>${escapeHtml(o.coste)}</p></div>
+        </div>
+        <h3 class="detail-subhead">Pasos recomendados</h3>
+        <div class="steps-list">${pasosHtml}</div>
+        <h3 class="detail-subhead">Documentación</h3>
+        <div class="checklist-panel"><div class="checklist-items">${docsHtml}</div></div>
+        ${tipsHtml}
+        <div class="detail-actions">
+          <button type="button" class="btn-primary" id="btnAssistedPdf">Redactar Instancia Oficial en PDF</button>
+          <button type="button" class="btn-secondary" id="btnAssistedSave">Guardar en Mis Trámites</button>
+          <a href="${escapeHtml(safeUrl(o.enlace_oficial))}" target="_blank" rel="noopener noreferrer" class="btn-secondary">${escapeHtml(o.enlace_texto || 'Sede oficial')} ↗</a>
+        </div>
+      </article>
+    `;
+
+    grid.querySelector('#btnResetAssisted')?.addEventListener('click', resetSearch);
+    grid.querySelectorAll('.checklist-item input').forEach((cb) => {
+      cb.addEventListener('change', () => cb.closest('.checklist-item')?.classList.toggle('checked', cb.checked));
+    });
+    grid.querySelector('#btnAssistedPdf')?.addEventListener('click', () => {
+      openGeneratorWithTemplate('instancia_general');
+      document.getElementById('destinatarioNombre').value = o.organismo || 'Organismo competente';
+      document.getElementById('referenciaContrato').value = o.titulo || '';
+      document.getElementById('explicacionHechos').value = `En relación con «${o.consulta_original || o.titulo}», expongo los hechos y solicito la tramitación y resolución expresa del expediente conforme a la Ley 39/2015.`;
+      renderLivePreview();
+    });
+    grid.querySelector('#btnAssistedSave')?.addEventListener('click', () => {
+      openSaveDialog('asistido-' + Date.now(), o.titulo, 60, 'Trámite guardado desde orientación asistida.');
+    });
+  }
+
+  function resetSearch() {
+    const input = document.getElementById('searchInput');
+    const clearBtn = document.getElementById('btnClearSearch');
+    if (input) input.value = '';
+    if (clearBtn) clearBtn.hidden = true;
+    State.searchQuery = '';
+    State.currentCategory = 'todas';
+    document.querySelectorAll('#filterPills .filter-btn').forEach((b) => {
+      const all = b.getAttribute('data-cat') === 'todas';
+      b.classList.toggle('active', all);
+      b.setAttribute('aria-pressed', String(all));
+    });
+    performSearch(false);
+  }
+
+  // ========================================================================
+  // 4. Vista de Detalle (Soporta API Flask y Modo Estático)
+  // ========================================================================
+  function openTramiteDetail(tramiteId) {
+    const localMatch = State.allTramites.find((t) => t.id === tramiteId);
+    if (State.isStatic || localMatch) {
+      if (localMatch) {
+        State.activeTramite = localMatch;
+        renderTramiteDetail(localMatch);
+        switchView('detail');
+        return;
+      }
+    }
+    fetch(`/api/tramite/${encodeURIComponent(tramiteId)}`)
+      .then((r) => {
+        if (!r.ok) throw new Error('not found');
+        return r.json();
+      })
+      .then((t) => {
+        State.activeTramite = t;
+        renderTramiteDetail(t);
+        switchView('detail');
+      })
+      .catch(() => showToast('No se encontró la ficha del trámite'));
+  }
+
+  function renderTramiteDetail(t) {
+    const container = document.getElementById('viewDetail');
+    if (!container) return;
+    const checkedForThis = Array.isArray(State.checkedDocs[t.id]) ? State.checkedDocs[t.id] : [];
+
+    const pasosHtml = (t.pasos || []).map((s) => `
+      <div class="step-row">
+        <div class="step-num">${escapeHtml(String(s.numero).padStart(2, '0'))}</div>
+        <div><h4>${escapeHtml(s.titulo)}</h4><p>${escapeHtml(s.descripcion)}</p></div>
+      </div>
+    `).join('');
+
+    const docsHtml = (t.documentos || []).map((doc, idx) => {
+      const isChecked = checkedForThis.includes(idx);
+      return `
+        <label class="checklist-item ${isChecked ? 'checked' : ''}">
+          <input type="checkbox" data-doc-idx="${idx}" ${isChecked ? 'checked' : ''}>
+          <span>${escapeHtml(doc)}</span>
+        </label>
+      `;
+    }).join('');
+
+    container.innerHTML = `
+      <div class="detail-nav-row">
+        <button type="button" class="btn-secondary" id="btnBackCatalog">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
+          <span>Volver al catálogo</span>
+        </button>
+        <span class="card-cat">${escapeHtml(t.categoria)}</span>
+      </div>
+
+      <div class="detail-header">
+        <h2 class="detail-title">${escapeHtml(t.titulo)}</h2>
+        <p class="detail-summary">${escapeHtml(t.resumen)}</p>
+        <div class="detail-meta-strip">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span><strong>Verificado:</strong> ${escapeHtml(t.fecha_verificacion || 'Normativa vigente')}</span>
+        </div>
+      </div>
+
+      <div class="detail-facts-grid">
+        <div class="detail-fact-cell"><h3>¿Cuánto cuesta?</h3><p>${escapeHtml(t.coste)}</p></div>
+        <div class="detail-fact-cell"><h3>Plazo legal</h3><p>${escapeHtml(t.plazo)}</p></div>
+        <div class="detail-fact-cell"><h3>¿Dónde se hace?</h3><p>${escapeHtml(t.donde)}</p></div>
+        <div class="detail-fact-cell"><h3>Organismo</h3><p>${escapeHtml(t.organismo || t.fuente_oficial || 'Administración Pública')}</p></div>
+      </div>
+
+      ${buildRegionalCalloutHtml(t)}
+
+      <h3 class="detail-subhead">Pasos a seguir</h3>
+      <div class="steps-list">${pasosHtml}</div>
+
+      <h3 class="detail-subhead">Documentos necesarios</h3>
+      <div class="checklist-panel">
+        <div class="checklist-head">
+          <span>Marca lo que ya tienes preparado (se guarda en tu navegador):</span>
+          <span class="checklist-progress-pill" id="docsProgressPill">${checkedForThis.length} de ${(t.documentos || []).length} listos</span>
+        </div>
+        <div class="checklist-items">${docsHtml}</div>
+      </div>
+
+      <div class="tips-box">
+        <h4>Consejos para evitar incidencias</h4>
+        <ul>${(t.consejos || []).map((c) => `<li>${escapeHtml(c)}</li>`).join('')}</ul>
+      </div>
+
+      <div class="detail-actions">
+        ${t.plantilla_carta ? `<button type="button" class="btn-primary" id="btnDetailPdf">Generar carta oficial en PDF</button>` : ''}
+        <button type="button" class="btn-secondary" id="btnDetailSave">Guardar en Mis Trámites</button>
+        ${t.calc_preset ? `<button type="button" class="btn-secondary" id="btnDetailCalc">Calcular fecha límite</button>` : ''}
+        <button type="button" class="btn-secondary" id="btnDetailShare">Compartir / QR</button>
+        <a href="${escapeHtml(safeUrl(t.enlace_oficial))}" target="_blank" rel="noopener noreferrer" class="btn-secondary">${escapeHtml(t.enlace_texto || 'Sede oficial')} ↗</a>
+      </div>
+    `;
+
+    container.querySelector('#btnBackCatalog')?.addEventListener('click', () => switchView('catalog'));
+
+    container.querySelectorAll('[data-doc-idx]').forEach((cb) => {
+      cb.addEventListener('change', () => {
+        const idx = Number(cb.getAttribute('data-doc-idx'));
+        cb.closest('.checklist-item')?.classList.toggle('checked', cb.checked);
+        let arr = Array.isArray(State.checkedDocs[t.id]) ? [...State.checkedDocs[t.id]] : [];
+        if (cb.checked) {
+          if (!arr.includes(idx)) arr.push(idx);
+        } else {
+          arr = arr.filter((n) => n !== idx);
+        }
+        State.checkedDocs[t.id] = arr;
+        writeStorageJSON(STORAGE_KEYS.checked, State.checkedDocs);
+        const pill = document.getElementById('docsProgressPill');
+        if (pill) pill.textContent = `${arr.length} de ${(t.documentos || []).length} listos`;
+      });
+    });
+
+    container.querySelector('#btnDetailPdf')?.addEventListener('click', () => openGeneratorWithTemplate(t.plantilla_carta));
+    container.querySelector('#btnDetailSave')?.addEventListener('click', () => {
+      openSaveDialog(t.id, t.titulo, t.plazo_dias_sugerido || 30, 'Iniciado desde la guía.');
+    });
+    container.querySelector('#btnDetailCalc')?.addEventListener('click', () => {
+      openCalculatorWithPreset(t.calc_preset, t.plazo_dias_sugerido);
+    });
+    container.querySelector('#btnDetailShare')?.addEventListener('click', () => {
+      openShareModal(t.titulo, t.resumen, t.id);
+    });
+  }
+
+  // ========================================================================
+  // 5. Generador de Cartas PDF + Validación DNI/NIE/CIF + Vista Previa A4
+  // ========================================================================
+  function validateSpanishId(raw) {
+    const val = (raw || '').toUpperCase().replace(/[\s-]/g, '');
+    if (!val) return { state: '', msg: '' };
+    const letters = 'TRWAGMYFPDXBNJZSQVHLCKE';
+    if (/^\d{8}[A-Z]$/.test(val)) {
+      const ok = letters[parseInt(val.slice(0, 8), 10) % 23] === val[8];
+      return ok ? { state: 'valid', msg: 'DNI válido' } : { state: 'invalid', msg: 'La letra del DNI no coincide con el número' };
+    }
+    if (/^[XYZ]\d{7}[A-Z]$/.test(val)) {
+      const prefix = { X: '0', Y: '1', Z: '2' }[val[0]];
+      const ok = letters[parseInt(prefix + val.slice(1, 8), 10) % 23] === val[8];
+      return ok ? { state: 'valid', msg: 'NIE válido' } : { state: 'invalid', msg: 'La letra del NIE no coincide' };
+    }
+    if (/^[A-HJNP-SUVW]\d{7}[0-9A-J]$/.test(val)) {
+      return { state: 'valid', msg: 'Formato CIF válido' };
+    }
+    if (/^[A-Z0-9]{5,20}$/.test(val)) {
+      return { state: 'warn', msg: 'Se usará como pasaporte / documento extranjero' };
+    }
+    return { state: 'invalid', msg: 'Revisa el formato del documento' };
+  }
+
+  function getGeneratorPayload() {
+    return {
+      template_type: document.getElementById('templateType').value,
+      solicitante_nombre: document.getElementById('solicitanteNombre').value.trim(),
+      solicitante_nif: document.getElementById('solicitanteNif').value.trim(),
+      solicitante_direccion: document.getElementById('solicitanteDireccion').value.trim(),
+      solicitante_telefono: document.getElementById('solicitanteTelefono').value.trim(),
+      solicitante_email: document.getElementById('solicitanteEmail').value.trim(),
+      destinatario_nombre: document.getElementById('destinatarioNombre').value.trim(),
+      destinatario_cif: document.getElementById('destinatarioCif').value.trim(),
+      destinatario_direccion: document.getElementById('destinatarioDireccion').value.trim(),
+      referencia_contrato: document.getElementById('referenciaContrato').value.trim(),
+      fecha_hecho: document.getElementById('fechaHecho').value.trim(),
+      cuantia: document.getElementById('cuantia').value.trim(),
+      explicacion_hechos: document.getElementById('explicacionHechos').value.trim(),
+      ciudad_firma: document.getElementById('ciudadFirma').value.trim(),
+      fecha_carta: new Date().toLocaleDateString('es-ES'),
+      signature_data: State.signatureData || '',
+    };
+  }
+
+  // ========================================================================
+  // 5b. Perfil privado «Mis Datos» y Firma Manuscrita (Mejora 2)
+  // ========================================================================
+  function refreshProfileUi() {
+    const profile = readStorageJSON(STORAGE_KEYS.profile, null);
+    const hasProfile = Boolean(profile && (profile.solicitante_nombre || profile.solicitante_nif));
+    const fillBtn = document.getElementById('btnFillProfile');
+    const delBtn = document.getElementById('btnDeleteProfile');
+    const status = document.getElementById('profileStatus');
+    if (fillBtn) fillBtn.disabled = !hasProfile;
+    if (delBtn) delBtn.hidden = !hasProfile;
+    if (status) {
+      status.textContent = hasProfile
+        ? `Guardado: ${profile.solicitante_nombre || 'Sin nombre'}${profile.solicitante_nif ? ' · ' + profile.solicitante_nif : ''}`
+        : 'Sin datos guardados todavía';
+    }
+  }
+
+  function initProfileBar() {
+    refreshProfileUi();
+
+    document.getElementById('btnSaveProfile')?.addEventListener('click', () => {
+      const profile = {
+        solicitante_nombre: document.getElementById('solicitanteNombre').value.trim(),
+        solicitante_nif: document.getElementById('solicitanteNif').value.trim(),
+        solicitante_direccion: document.getElementById('solicitanteDireccion').value.trim(),
+        solicitante_telefono: document.getElementById('solicitanteTelefono').value.trim(),
+        solicitante_email: document.getElementById('solicitanteEmail').value.trim(),
+        ciudad_firma: document.getElementById('ciudadFirma').value.trim(),
+      };
+      if (!profile.solicitante_nombre && !profile.solicitante_nif) {
+        return showToast('Escribe al menos tu nombre o DNI/NIE antes de guardar');
+      }
+      writeStorageJSON(STORAGE_KEYS.profile, profile);
+      refreshProfileUi();
+      showToast('Tus datos se guardaron solo en este navegador');
+    });
+
+    document.getElementById('btnFillProfile')?.addEventListener('click', () => {
+      const profile = readStorageJSON(STORAGE_KEYS.profile, null);
+      if (!profile) return;
+      document.getElementById('solicitanteNombre').value = profile.solicitante_nombre || '';
+      document.getElementById('solicitanteNif').value = profile.solicitante_nif || '';
+      document.getElementById('solicitanteDireccion').value = profile.solicitante_direccion || '';
+      document.getElementById('solicitanteTelefono').value = profile.solicitante_telefono || '';
+      document.getElementById('solicitanteEmail').value = profile.solicitante_email || '';
+      if (profile.ciudad_firma) document.getElementById('ciudadFirma').value = profile.ciudad_firma;
+      const nifRes = validateSpanishId(profile.solicitante_nif || '');
+      const nifStatus = document.getElementById('nifStatus');
+      if (nifStatus) {
+        nifStatus.className = 'field-status ' + nifRes.state;
+        nifStatus.textContent = nifRes.msg;
+      }
+      renderLivePreview();
+      showToast('Formulario rellenado con tus datos');
+    });
+
+    document.getElementById('btnDeleteProfile')?.addEventListener('click', async () => {
+      const ok = await showConfirm('Borrar mis datos', 'Se eliminarán tus datos de remitente guardados en este navegador.', 'Borrar datos');
+      if (!ok) return;
+      try { localStorage.removeItem(STORAGE_KEYS.profile); } catch {}
+      refreshProfileUi();
+      showToast('Datos personales borrados del navegador');
+    });
+  }
+
+  function initSignaturePad() {
+    const canvas = document.getElementById('signaturePad');
+    const clearBtn = document.getElementById('btnClearSignature');
+    const rememberChk = document.getElementById('chkRememberSignature');
+    const status = document.getElementById('signatureStatus');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+
+    const paintBackground = () => {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = '#dfd8c8';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(22, canvas.height - 28);
+      ctx.lineTo(canvas.width - 22, canvas.height - 28);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    };
+
+    const setStatus = (hasSig) => {
+      if (!status) return;
+      status.className = 'field-status ' + (hasSig ? 'valid' : '');
+      status.textContent = hasSig ? 'Firma lista para el PDF' : 'Sin firma añadida';
+    };
+
+    const persistIfOptedIn = () => {
+      try {
+        if (rememberChk && rememberChk.checked && State.signatureData) {
+          localStorage.setItem(STORAGE_KEYS.signature, State.signatureData);
+        } else {
+          localStorage.removeItem(STORAGE_KEYS.signature);
+        }
+      } catch {
+        // ignore
+      }
+    };
+
+    const exportSignature = () => {
+      // Exportar JPEG compacto sobre fondo blanco (compatible con ReportLab y pdf_client.js)
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+      if (dataUrl.length <= 120000) {
+        State.signatureData = dataUrl;
+        setStatus(true);
+        persistIfOptedIn();
+        renderLivePreview();
+      } else {
+        showToast('La firma es demasiado grande; vuelve a intentarlo');
+      }
+    };
+
+    paintBackground();
+
+    // Restaurar firma si el usuario marcó explícitamente «Recordar»
+    try {
+      const savedSig = localStorage.getItem(STORAGE_KEYS.signature);
+      if (savedSig && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(savedSig)) {
+        const img = new Image();
+        img.onload = () => {
+          paintBackground();
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          State.signatureData = savedSig;
+          if (rememberChk) rememberChk.checked = true;
+          setStatus(true);
+          renderLivePreview();
+        };
+        img.src = savedSig;
+      }
+    } catch {
+      // ignore
+    }
+
+    let drawing = false;
+    let lastX = 0;
+    let lastY = 0;
+    let dirty = false;
+
+    const getPos = (e) => {
+      const r = canvas.getBoundingClientRect();
+      return {
+        x: ((e.clientX - r.left) / r.width) * canvas.width,
+        y: ((e.clientY - r.top) / r.height) * canvas.height,
+      };
+    };
+
+    canvas.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      canvas.setPointerCapture?.(e.pointerId);
+      const p = getPos(e);
+      drawing = true;
+      dirty = true;
+      lastX = p.x;
+      lastY = p.y;
+      ctx.strokeStyle = '#13222e';
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(lastX, lastY);
+      ctx.lineTo(lastX + 0.1, lastY + 0.1);
+      ctx.stroke();
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!drawing) return;
+      e.preventDefault();
+      const p = getPos(e);
+      ctx.beginPath();
+      ctx.moveTo(lastX, lastY);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+      lastX = p.x;
+      lastY = p.y;
+    });
+
+    const stopDraw = () => {
+      if (!drawing) return;
+      drawing = false;
+      if (dirty) {
+        dirty = false;
+        exportSignature();
+      }
+    };
+
+    canvas.addEventListener('pointerup', stopDraw);
+    canvas.addEventListener('pointercancel', stopDraw);
+    canvas.addEventListener('pointerleave', stopDraw);
+
+    clearBtn?.addEventListener('click', () => {
+      paintBackground();
+      State.signatureData = '';
+      setStatus(false);
+      persistIfOptedIn();
+      renderLivePreview();
+      showToast('Firma eliminada');
+    });
+
+    rememberChk?.addEventListener('change', () => {
+      persistIfOptedIn();
+      if (rememberChk.checked && State.signatureData) {
+        showToast('Firma recordada en este navegador');
+      } else if (!rememberChk.checked) {
+        showToast('La firma dejará de guardarse en este navegador');
+      }
+    });
+  }
+
+  function initLetterGenerator() {
+    const form = document.getElementById('letterForm');
+    const select = document.getElementById('templateType');
+    const nifInput = document.getElementById('solicitanteNif');
+    const nifStatus = document.getElementById('nifStatus');
+    const previewPane = document.getElementById('previewPane');
+    const togglePreview = document.getElementById('btnTogglePreview');
+
+    if (select) {
+      select.addEventListener('change', () => {
+        updateGeneratorFields(select.value);
+        renderLivePreview();
+      });
+      updateGeneratorFields(select.value);
+    }
+
+    if (nifInput && nifStatus) {
+      nifInput.addEventListener('input', () => {
+        const res = validateSpanishId(nifInput.value);
+        nifStatus.className = 'field-status ' + res.state;
+        nifStatus.textContent = res.msg;
+      });
+    }
+
+    form?.querySelectorAll('input, select, textarea').forEach((el) => {
+      el.addEventListener('input', renderLivePreview);
+    });
+
+    // Un único listener submit (evita descargas duplicadas)
+    form?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      generateAndDownloadPdf();
+    });
+
+    document.getElementById('btnFillSample')?.addEventListener('click', fillSampleData);
+    document.getElementById('btnClearForm')?.addEventListener('click', () => {
+      form?.reset();
+      if (nifStatus) { nifStatus.textContent = ''; nifStatus.className = 'field-status'; }
+      updateGeneratorFields(document.getElementById('templateType').value);
+      renderLivePreview();
+      showToast('Formulario vaciado');
+    });
+
+    if (togglePreview && previewPane) {
+      if (window.innerWidth <= 780) previewPane.classList.add('mobile-collapsed');
+      togglePreview.addEventListener('click', () => {
+        const hidden = previewPane.classList.toggle('mobile-collapsed');
+        togglePreview.textContent = hidden ? 'Ver vista previa' : 'Ocultar vista previa';
+        if (!hidden) previewPane.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+
+    renderLivePreview();
+  }
+
+  function openGeneratorWithTemplate(templateType) {
+    switchView('generator');
+    const select = document.getElementById('templateType');
+    if (select) {
+      select.value = templateType;
+      updateGeneratorFields(templateType);
+      renderLivePreview();
+    }
+  }
+
+  function updateGeneratorFields(templateType) {
+    const refLabel = document.getElementById('lblRefContrato');
+    const refHint = document.getElementById('hintRefContrato');
+    const fechaLabel = document.getElementById('lblFechaHecho');
+    const cuantiaLabel = document.getElementById('lblCuantia');
+    const cuantiaGroup = document.getElementById('groupCuantia');
+
+    if (templateType === 'baja_suministro') {
+      refLabel.textContent = 'N.º de contrato, línea o CUPS';
+      refHint.textContent = 'Aparece en la parte superior de tu factura.';
+      fechaLabel.textContent = 'Fecha prevista para la baja (opcional)';
+      cuantiaGroup.hidden = true;
+    } else if (templateType === 'reclamar_fianza') {
+      refLabel.textContent = 'Dirección del piso alquilado';
+      refHint.textContent = 'Ej.: Calle Princesa 10, 4.º B, Madrid.';
+      fechaLabel.textContent = 'Fecha de entrega de llaves';
+      cuantiaLabel.textContent = 'Importe de la fianza (€)';
+      cuantiaGroup.hidden = false;
+    } else if (templateType === 'instancia_general') {
+      refLabel.textContent = 'Petición concreta o asunto';
+      refHint.textContent = 'Ej.: Solicitud de licencia, certificado o devolución.';
+      fechaLabel.textContent = 'Fecha o referencia anterior (opcional)';
+      cuantiaGroup.hidden = true;
+    } else {
+      refLabel.textContent = 'N.º de pedido, ticket o factura';
+      refHint.textContent = 'Código identificativo de la compra o servicio.';
+      fechaLabel.textContent = 'Fecha de compra o incidencia';
+      cuantiaLabel.textContent = 'Importe reclamado (€, opcional)';
+      cuantiaGroup.hidden = false;
+    }
+  }
+
+  function renderLivePreview() {
+    const box = document.getElementById('letterPreview');
+    if (!box || !window.HagaClicPDF) return;
+    const payload = getGeneratorPayload();
+    const c = window.HagaClicPDF.buildLetterContent(payload.template_type, payload);
+
+    const bodyHtml = c.sections.map((s) => {
+      if (s.type === 'h') return `<div class="a4-sec-h">${escapeHtml(s.text)}</div>`;
+      if (s.type === 'cite') return `<p class="a4-cite">${escapeHtml(s.text)}</p>`;
+      return `<p style="margin-bottom:0.35rem;">${escapeHtml(s.text)}</p>`;
+    }).join('');
+
+    box.innerHTML = `
+      <div class="a4-kicker">${escapeHtml(c.kicker)}</div>
+      <div class="a4-title">${escapeHtml(c.title)}</div>
+      <div class="a4-parties">
+        <div>
+          <div class="a4-party-h">DE · REMITENTE</div>
+          <div><strong>Nombre:</strong> ${escapeHtml(c.solNombre)}</div>
+          <div><strong>Doc.:</strong> ${escapeHtml(c.solNif)}</div>
+          <div><strong>Dir.:</strong> ${escapeHtml(c.solDir)}</div>
+          <div><strong>Tel.:</strong> ${escapeHtml(c.solTel)}</div>
+          <div><strong>Email:</strong> ${escapeHtml(c.solEmail)}</div>
+        </div>
+        <div>
+          <div class="a4-party-h">A · DESTINATARIO</div>
+          <div><strong>Entidad:</strong> ${escapeHtml(c.desNombre)}</div>
+          ${c.desCif ? `<div><strong>CIF/NIF:</strong> ${escapeHtml(c.desCif)}</div>` : ''}
+          <div><strong>Dpto.:</strong> ${escapeHtml(c.desDir)}</div>
+          <div><strong>Fecha:</strong> ${escapeHtml(c.ciudad)}, ${escapeHtml(c.fechaHoy)}</div>
+        </div>
+      </div>
+      <div class="a4-asunto">${escapeHtml(c.asunto)}</div>
+      ${bodyHtml}
+      <div class="a4-sign">
+        <p>En ${escapeHtml(c.ciudad)}, a ${escapeHtml(c.fechaHoy)}.</p>
+        ${State.signatureData && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(State.signatureData)
+          ? `<img class="a4-sig-img" src="${State.signatureData}" alt="Firma manuscrita">`
+          : '<div class="a4-sign-line"></div>'}
+        <div><strong>Fdo.: ${escapeHtml(c.solNombre)}</strong></div>
+        <div style="color:#5b656f;">${escapeHtml(c.solNif)}</div>
+      </div>
+    `;
+
+    const modeTag = document.getElementById('previewModeTag');
+    if (modeTag) modeTag.textContent = State.isStatic ? 'PDF local en navegador' : 'PDF servidor + vista en vivo';
+  }
+
+  function triggerBlobDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      URL.revokeObjectURL(url);
+      a.remove();
+    }, 2500);
+  }
+
+  function generateAndDownloadPdf() {
+    const errBox = document.getElementById('generatorError');
+    const btn = document.getElementById('btnSubmitPdf');
+    const payload = getGeneratorPayload();
+
+    const showErr = (msg, focusId) => {
+      if (errBox) {
+        errBox.textContent = msg;
+        errBox.hidden = false;
+      }
+      if (focusId) document.getElementById(focusId)?.focus();
+    };
+    if (errBox) errBox.hidden = true;
+
+    if (!payload.solicitante_nombre) return showErr('Indica tu nombre y apellidos en «Tus datos».', 'solicitanteNombre');
+    if (!payload.solicitante_nif) return showErr('Indica tu DNI, NIE o pasaporte en «Tus datos».', 'solicitanteNif');
+    if (!payload.destinatario_nombre) return showErr('Indica el nombre de la empresa, casero u organismo destinatario.', 'destinatarioNombre');
+    if (payload.solicitante_email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(payload.solicitante_email)) {
+      return showErr('El correo electrónico no parece válido.', 'solicitanteEmail');
+    }
+
+    const filename = `carta_hagaclic_${payload.template_type}.pdf`;
+    const downloadClientFallback = () => {
+      const blob = window.HagaClicPDF.generatePdfBlob(payload.template_type, payload);
+      triggerBlobDownload(blob, filename);
+      showToast('Carta oficial generada en PDF');
+    };
+
+    if (State.isStatic) {
+      downloadClientFallback();
+      return;
+    }
+
+    const origHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.textContent = 'Generando PDF…';
+
+    fetch('/api/generar-carta-pdf', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    })
+      .then((res) => {
+        if (!res.ok) return res.json().then((j) => { throw new Error(j.error || 'Error generando PDF'); });
+        return res.blob();
+      })
+      .then((blob) => {
+        triggerBlobDownload(blob, filename);
+        showToast('Carta oficial descargada en PDF');
+      })
+      .catch((err) => {
+        // Si falló la red o el servidor no responde, usamos el generador PDF autónomo
+        if (err && err.name === 'TypeError' && window.HagaClicPDF) {
+          downloadClientFallback();
+        } else {
+          showErr(err.message || 'No se pudo generar el PDF.');
+        }
+      })
+      .finally(() => {
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
+      });
+  }
+
+  function fillSampleData() {
+    const tpl = document.getElementById('templateType').value;
+    document.getElementById('solicitanteNombre').value = 'María García López';
+    document.getElementById('solicitanteNif').value = '12345678Z';
+    document.getElementById('solicitanteDireccion').value = 'Calle Gran Vía 24, 3.º B, 28013 Madrid';
+    document.getElementById('solicitanteTelefono').value = '612 345 678';
+    document.getElementById('solicitanteEmail').value = 'maria.garcia@ejemplo.es';
+    document.getElementById('ciudadFirma').value = 'Madrid';
+
+    const nifStatus = document.getElementById('nifStatus');
+    if (nifStatus) { nifStatus.className = 'field-status valid'; nifStatus.textContent = 'DNI válido'; }
+
+    if (tpl === 'baja_suministro') {
+      document.getElementById('destinatarioNombre').value = 'Operadora Telecom S.A.';
+      document.getElementById('destinatarioCif').value = 'A28015865';
+      document.getElementById('destinatarioDireccion').value = 'Servicio de Bajas y Atención al Cliente';
+      document.getElementById('referenciaContrato').value = 'TEL-889900 · Lín. 912345678';
+      document.getElementById('fechaHecho').value = new Date().toLocaleDateString('es-ES');
+      document.getElementById('explicacionHechos').value = 'Cumplido el periodo pactado, solicito la baja definitiva del servicio de fibra y línea fija en el plazo legal de 2 días hábiles, rogando instrucciones para devolver el router.';
+    } else if (tpl === 'reclamar_fianza') {
+      document.getElementById('destinatarioNombre').value = 'Juan Propietario Arrendador';
+      document.getElementById('destinatarioCif').value = '';
+      document.getElementById('destinatarioDireccion').value = 'Calle Alcalá 50, 1.º A, Madrid';
+      document.getElementById('referenciaContrato').value = 'Calle Princesa 10, 4.º B, Madrid';
+      document.getElementById('fechaHecho').value = '15 de noviembre de 2026';
+      document.getElementById('cuantia').value = '850,00';
+      document.getElementById('explicacionHechos').value = 'Transcurrido más de un mes natural desde la entrega de llaves sin facturas de desperfectos, requiero la devolución íntegra de la fianza legal depositada más los intereses devengados.';
+    } else if (tpl === 'instancia_general') {
+      document.getElementById('destinatarioNombre').value = 'Ayuntamiento de Madrid — Distrito Centro';
+      document.getElementById('destinatarioCif').value = 'P2807900B';
+      document.getElementById('destinatarioDireccion').value = 'Oficina de Atención a la Ciudadanía';
+      document.getElementById('referenciaContrato').value = 'Autorización de vado / obra menor';
+      document.getElementById('fechaHecho').value = new Date().toLocaleDateString('es-ES');
+      document.getElementById('explicacionHechos').value = 'Que habiendo reunido la documentación técnica requerida, solicito que se admita este escrito y se conceda la autorización correspondiente.';
+    } else {
+      document.getElementById('destinatarioNombre').value = 'Comercial Electrodomésticos S.L.';
+      document.getElementById('destinatarioCif').value = 'B12345678';
+      document.getElementById('destinatarioDireccion').value = 'Departamento de Garantías y Postventa';
+      document.getElementById('referenciaContrato').value = 'Factura FAC-2026-0045';
+      document.getElementById('fechaHecho').value = '10 de septiembre de 2026';
+      document.getElementById('cuantia').value = '349,00';
+      document.getElementById('explicacionHechos').value = 'El televisor adquirido presenta un fallo en la pantalla dentro de la garantía legal de 3 años. Solicito reparación o sustitución sin coste en el plazo de 10 días hábiles.';
+    }
+
+    renderLivePreview();
+    showToast('Datos de ejemplo cargados');
+  }
+
+  // ========================================================================
+  // 6. Mis Trámites (Diálogo nativo + Timeline + Exportar / Limpiar)
+  // ========================================================================
+  function initSaveDialog() {
+    const dlg = document.getElementById('saveTramiteDialog');
+    const form = document.getElementById('saveTramiteForm');
+    document.getElementById('btnCancelSaveTop')?.addEventListener('click', () => dlg?.close('cancel'));
+
+    dlg?.addEventListener('close', () => {
+      const rv = dlg.returnValue;
+      dlg.returnValue = '';
+      if (rv !== 'save') return;
+
+      const id = document.getElementById('saveTramiteId').value.trim();
+      const titulo = document.getElementById('saveTramiteTitle').value.trim();
+      const days = Math.max(1, Math.min(3650, parseInt(document.getElementById('saveTramiteDays').value, 10) || 30));
+      const notes = document.getElementById('saveTramiteNotes').value.trim();
+      if (!titulo) return;
+
+      saveTramiteToStorage(id, titulo, days, notes);
+    });
+
+    form?.addEventListener('submit', (e) => {
+      const submitter = e.submitter;
+      if (submitter && submitter.value === 'cancel') return;
+      if (!document.getElementById('saveTramiteTitle').value.trim()) e.preventDefault();
+    });
+  }
+
+  function openSaveDialog(id, titulo, days, notes) {
+    const dlg = document.getElementById('saveTramiteDialog');
+    if (!dlg) return;
+    document.getElementById('saveTramiteId').value = id;
+    document.getElementById('saveTramiteTitle').value = titulo;
+    document.getElementById('saveTramiteDays').value = String(days || 30);
+    document.getElementById('saveTramiteNotes').value = notes || '';
+    const existing = State.savedTramites.find((x) => x.id === id);
+    document.getElementById('saveDialogHeading').textContent = existing ? 'Editar trámite guardado' : 'Guardar en Mis Trámites';
+    dlg.showModal();
+  }
+
+  function saveTramiteToStorage(id, titulo, daysDeadline, notes) {
+    const now = new Date();
+    const deadline = new Date(now.getFullYear(), now.getMonth(), now.getDate() + daysDeadline);
+    const idx = State.savedTramites.findIndex((x) => x.id === id);
+
+    if (idx >= 0) {
+      State.savedTramites[idx] = {
+        ...State.savedTramites[idx],
+        titulo,
+        fechaLimite: deadline.toISOString(),
+        notas: notes,
+      };
+      showToast('Trámite actualizado');
+    } else {
+      State.savedTramites.unshift({
+        id,
+        titulo,
+        fechaInicio: now.toISOString(),
+        fechaLimite: deadline.toISOString(),
+        notas: notes,
+        completado: false,
+        stepsCompleted: [],
+      });
+      showToast('Guardado en Mis Trámites');
+    }
+
+    writeStorageJSON(STORAGE_KEYS.saved, State.savedTramites);
+    updateSavedBadge();
     renderSavedTramites();
-    showToast('Trámite eliminado de Mis Trámites');
-  }
-}
-
-// ============================================================================
-// 11. Calculadora de Plazos y Costes (Mejora 4)
-// ============================================================================
-let _calcDeadlineResult = null;
-
-function initCalculator() {
-  const tabs = document.querySelectorAll('.calc-tab');
-  const tramiteSelect = document.getElementById('calcTramiteSelect');
-  
-  // Set default date to today
-  const dateInput = document.getElementById('calcFechaInicio');
-  if (dateInput) dateInput.valueAsDate = new Date();
-
-  tabs.forEach(tab => {
-    tab.addEventListener('click', () => {
-      tabs.forEach(t => t.classList.remove('active'));
-      tab.classList.add('active');
-      document.querySelectorAll('.calc-panel').forEach(p => p.classList.remove('active'));
-      const target = tab.getAttribute('data-calc-tab');
-      document.getElementById(target === 'plazos' ? 'calcPanelPlazos' : 'calcPanelCostes').classList.add('active');
-    });
-  });
-
-  if (tramiteSelect) {
-    tramiteSelect.addEventListener('change', () => {
-      const isCustom = tramiteSelect.value === 'custom';
-      document.getElementById('calcCustomGroup').style.display = isCustom ? 'flex' : 'none';
-      document.getElementById('calcCustomTypeGroup').style.display = isCustom ? 'flex' : 'none';
-    });
-  }
-}
-
-const PLAZO_DATA = {
-  fianza: { dias: 30, tipo: 'naturales', nombre: 'Devolución de fianza' },
-  sucesiones: { dias: 183, tipo: 'naturales', nombre: 'Impuesto de Sucesiones' },
-  desempleo: { dias: 15, tipo: 'habiles', nombre: 'Solicitud prestación desempleo' },
-  consumo: { dias: 30, tipo: 'naturales', nombre: 'Respuesta reclamación consumo' },
-  dgt_transfer: { dias: 30, tipo: 'naturales', nombre: 'Transferencia vehículo DGT' },
-  baja_suministro: { dias: 2, tipo: 'habiles', nombre: 'Baja de suministro' },
-};
-
-// National holidays (approximate, for working-day calculation)
-const FESTIVOS_NACIONALES = [
-  '01-01', '01-06', '03-19', '05-01', '08-15', '10-12', '11-01', '12-06', '12-08', '12-25'
-];
-
-function isWeekend(date) {
-  const d = date.getDay();
-  return d === 0 || d === 6;
-}
-
-function isFestivo(date) {
-  const mmdd = String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
-  return FESTIVOS_NACIONALES.includes(mmdd);
-}
-
-function addWorkingDays(startDate, days) {
-  let current = new Date(startDate);
-  let added = 0;
-  while (added < days) {
-    current.setDate(current.getDate() + 1);
-    if (!isWeekend(current) && !isFestivo(current)) {
-      added++;
+    // Refrescar estado del botón de guardado en el catálogo
+    if (!document.getElementById('viewCatalog').hidden) {
+      performSearch(false);
     }
   }
-  return current;
-}
 
-function calculateDeadline() {
-  const tramiteType = document.getElementById('calcTramiteSelect').value;
-  const fechaStr = document.getElementById('calcFechaInicio').value;
-  
-  if (!fechaStr) {
-    showToast('Selecciona una fecha de inicio');
-    return;
+  function initSavedActions() {
+    document.getElementById('btnExportSaved')?.addEventListener('click', () => {
+      if (!State.savedTramites.length) return showToast('No hay trámites para exportar');
+      const blob = new Blob([JSON.stringify(State.savedTramites, null, 2)], { type: 'application/json' });
+      triggerBlobDownload(blob, 'hagaclic_mis_tramites.json');
+      showToast('Copia exportada en JSON');
+    });
+
+    document.getElementById('btnClearSaved')?.addEventListener('click', async () => {
+      if (!State.savedTramites.length) return showToast('La lista ya está vacía');
+      const ok = await showConfirm('Vaciar Mis Trámites', 'Se eliminarán todos tus expedientes guardados en este navegador. Esta acción no se puede deshacer.', 'Vaciar todo');
+      if (!ok) return;
+      State.savedTramites = [];
+      writeStorageJSON(STORAGE_KEYS.saved, []);
+      updateSavedBadge();
+      renderSavedTramites();
+      showToast('Lista vaciada');
+    });
   }
 
-  const startDate = new Date(fechaStr);
-  let dias, tipo, nombre;
-
-  if (tramiteType === 'custom') {
-    dias = parseInt(document.getElementById('calcCustomDias').value) || 30;
-    tipo = document.getElementById('calcCustomTipo').value;
-    nombre = 'Plazo personalizado';
-  } else {
-    const data = PLAZO_DATA[tramiteType];
-    dias = data.dias;
-    tipo = data.tipo;
-    nombre = data.nombre;
+  function updateSavedBadge() {
+    const count = State.savedTramites.filter((x) => !x.completado).length;
+    ['savedCountBadge', 'mobileSavedCountBadge'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = String(count);
+      el.hidden = count === 0;
+    });
   }
 
-  let deadline;
-  if (tipo === 'habiles') {
-    deadline = addWorkingDays(startDate, dias);
-  } else {
-    deadline = new Date(startDate);
-    deadline.setDate(deadline.getDate() + dias);
+  function localDayDiff(targetDate) {
+    const now = new Date();
+    const todayMid = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const targetMid = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate()).getTime();
+    return Math.round((targetMid - todayMid) / 86400000);
   }
 
-  const now = new Date();
-  const remainingMs = deadline - now;
-  const remainingDays = Math.ceil(remainingMs / (1000 * 60 * 60 * 24));
+  function renderSavedTramites() {
+    const container = document.getElementById('savedListContainer');
+    if (!container) return;
 
-  _calcDeadlineResult = { deadline, nombre, dias, tipo };
+    if (!State.savedTramites.length) {
+      container.innerHTML = `
+        <div class="empty-saved">
+          <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+          <h3>Sin expedientes guardados todavía</h3>
+          <p>Guarda cualquier guía del catálogo para seguir sus pasos, añadir notas y controlar cuántos días te quedan.</p>
+          <button type="button" class="btn-primary" id="btnEmptyExplore">Explorar catálogo</button>
+        </div>
+      `;
+      container.querySelector('#btnEmptyExplore')?.addEventListener('click', () => switchView('catalog'));
+      return;
+    }
 
-  const resultBox = document.getElementById('calcResultBox');
-  const resultDate = document.getElementById('calcResultDate');
-  const resultDays = document.getElementById('calcResultDays');
+    container.innerHTML = State.savedTramites.map((t, idx) => {
+      const deadline = new Date(t.fechaLimite);
+      const diffDays = localDayDiff(deadline);
+      const catalogItem = State.allTramites.find((x) => x.id === t.id);
+      const steps = catalogItem ? catalogItem.pasos || [] : [];
+      const stepsCompleted = Array.isArray(t.stepsCompleted) ? t.stepsCompleted : [];
+      const totalSteps = steps.length || 1;
+      const doneCount = steps.length ? Math.min(stepsCompleted.length, totalSteps) : (t.completado ? 1 : 0);
+      const pct = Math.round((doneCount / totalSteps) * 100);
+      const isDone = Boolean(t.completado || (steps.length > 0 && doneCount === totalSteps));
 
-  resultDate.textContent = deadline.toLocaleDateString('es-ES', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-  
-  if (remainingDays > 0) {
-    resultDays.innerHTML = `<span style="color: var(--success);">Quedan <strong>${remainingDays} días</strong> desde hoy</span> (${dias} ${tipo === 'habiles' ? 'días hábiles' : 'días naturales'} desde el ${startDate.toLocaleDateString('es-ES')})`;
-  } else if (remainingDays === 0) {
-    resultDays.innerHTML = `<span style="color: var(--danger); font-weight: 800;">¡El plazo vence HOY!</span>`;
-  } else {
-    resultDays.innerHTML = `<span style="color: var(--danger); font-weight: 800;">¡Plazo vencido hace ${Math.abs(remainingDays)} días!</span>`;
+      let pillClass = 'safe';
+      let pillText = `En plazo · ${diffDays} días`;
+      if (isDone) { pillClass = 'done'; pillText = 'Completado'; }
+      else if (diffDays < 0) { pillClass = 'urgent'; pillText = `Vencido (${Math.abs(diffDays)} días)`; }
+      else if (diffDays === 0) { pillClass = 'urgent'; pillText = 'Vence hoy'; }
+      else if (diffDays <= 5) { pillClass = 'urgent'; pillText = `Urgente · ${diffDays} días`; }
+      else if (diffDays <= 15) { pillClass = 'warning'; pillText = `Atención · ${diffDays} días`; }
+
+      const r = 26;
+      const circ = 2 * Math.PI * r;
+      const offset = circ - (pct / 100) * circ;
+      const strokeColor = isDone ? 'var(--success)' : 'var(--accent)';
+
+      const stepsHtml = steps.length
+        ? `<div class="timeline-steps">${steps.map((s, si) => {
+            const checked = stepsCompleted.includes(si);
+            return `
+              <div class="t-step ${checked ? 'done' : ''}">
+                <span class="t-step-label">${escapeHtml(s.titulo)}</span>
+                <button type="button" class="t-step-btn" data-toggle-step="${idx}:${si}">${checked ? 'Deshacer' : 'Hecho'}</button>
+              </div>
+            `;
+          }).join('')}</div>`
+        : '';
+
+      return `
+        <article class="timeline-card ${isDone ? 'is-complete' : ''}">
+          <div class="timeline-head">
+            <div style="min-width:0;flex:1;">
+              <h3 class="timeline-title">${escapeHtml(t.titulo)}</h3>
+              <div class="timeline-meta">
+                <span class="deadline-pill ${pillClass}">${escapeHtml(pillText)}</span>
+                <span>Inicio: ${escapeHtml(new Date(t.fechaInicio).toLocaleDateString('es-ES'))}</span>
+                <span>Límite: ${escapeHtml(deadline.toLocaleDateString('es-ES'))}</span>
+              </div>
+              ${t.notas ? `<p class="timeline-note"><strong>Nota:</strong> ${escapeHtml(t.notas)}</p>` : ''}
+            </div>
+            <div class="donut-wrap" aria-label="Progreso ${pct}%">
+              <svg width="64" height="64">
+                <circle cx="32" cy="32" r="${r}" fill="none" stroke="var(--border)" stroke-width="5"></circle>
+                <circle cx="32" cy="32" r="${r}" fill="none" stroke="${strokeColor}" stroke-width="5"
+                  stroke-dasharray="${circ.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}" stroke-linecap="round"></circle>
+              </svg>
+              <span class="donut-num">${pct}%</span>
+            </div>
+          </div>
+          ${stepsHtml}
+          <div class="timeline-actions">
+            ${catalogItem ? `<button type="button" class="btn-secondary" data-view-saved="${escapeHtml(t.id)}">Ver guía</button>` : ''}
+            <button type="button" class="btn-secondary" data-edit-saved="${idx}">Editar</button>
+            <button type="button" class="btn-secondary" data-ics-saved="${idx}">Calendario (.ics)</button>
+            <button type="button" class="btn-secondary" data-complete-saved="${idx}">${isDone ? 'Reabrir' : 'Marcar completado'}</button>
+            <button type="button" class="btn-ghost-danger" data-delete-saved="${idx}">Eliminar</button>
+          </div>
+        </article>
+      `;
+    }).join('');
+
+    container.querySelectorAll('[data-toggle-step]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const [ti, si] = btn.getAttribute('data-toggle-step').split(':').map(Number);
+        const item = State.savedTramites[ti];
+        if (!item) return;
+        const arr = Array.isArray(item.stepsCompleted) ? [...item.stepsCompleted] : [];
+        const p = arr.indexOf(si);
+        if (p >= 0) arr.splice(p, 1);
+        else arr.push(si);
+        item.stepsCompleted = arr;
+        const cat = State.allTramites.find((x) => x.id === item.id);
+        const total = cat && cat.pasos ? cat.pasos.length : 0;
+        // Fix: recalcular estado completado también al desmarcar
+        item.completado = total > 0 && arr.length >= total;
+        writeStorageJSON(STORAGE_KEYS.saved, State.savedTramites);
+        updateSavedBadge();
+        renderSavedTramites();
+        if (item.completado) showToast('Trámite completado al 100%');
+      });
+    });
+
+    container.querySelectorAll('[data-view-saved]').forEach((btn) => {
+      btn.addEventListener('click', () => openTramiteDetail(btn.getAttribute('data-view-saved')));
+    });
+
+    container.querySelectorAll('[data-edit-saved]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const item = State.savedTramites[Number(btn.getAttribute('data-edit-saved'))];
+        if (!item) return;
+        const rem = Math.max(1, localDayDiff(new Date(item.fechaLimite)));
+        openSaveDialog(item.id, item.titulo, rem, item.notas || '');
+      });
+    });
+
+    container.querySelectorAll('[data-ics-saved]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const item = State.savedTramites[Number(btn.getAttribute('data-ics-saved'))];
+        if (item) downloadICS(new Date(item.fechaLimite), item.titulo);
+      });
+    });
+
+    container.querySelectorAll('[data-complete-saved]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const item = State.savedTramites[Number(btn.getAttribute('data-complete-saved'))];
+        if (!item) return;
+        item.completado = !item.completado;
+        const cat = State.allTramites.find((x) => x.id === item.id);
+        if (item.completado && cat && cat.pasos) item.stepsCompleted = cat.pasos.map((_, i) => i);
+        else if (!item.completado) item.stepsCompleted = [];
+        writeStorageJSON(STORAGE_KEYS.saved, State.savedTramites);
+        updateSavedBadge();
+        renderSavedTramites();
+      });
+    });
+
+    container.querySelectorAll('[data-delete-saved]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const idx = Number(btn.getAttribute('data-delete-saved'));
+        const item = State.savedTramites[idx];
+        if (!item) return;
+        const ok = await showConfirm('Eliminar trámite', `¿Seguro que quieres quitar «${item.titulo}» de Mis Trámites?`, 'Eliminar');
+        if (!ok) return;
+        State.savedTramites.splice(idx, 1);
+        writeStorageJSON(STORAGE_KEYS.saved, State.savedTramites);
+        updateSavedBadge();
+        renderSavedTramites();
+        showToast('Trámite eliminado');
+      });
+    });
   }
 
-  resultBox.style.display = 'block';
-  resultBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
-}
-
-function exportToCalendar() {
-  if (!_calcDeadlineResult) return;
-  const { deadline, nombre } = _calcDeadlineResult;
-  
-  const pad = (n) => String(n).padStart(2, '0');
-  const formatICSDate = (d) => {
-    return d.getFullYear() + pad(d.getMonth()+1) + pad(d.getDate()) + 'T' + pad(d.getHours()) + pad(d.getMinutes()) + '00';
+  // ========================================================================
+  // 7. Calculadora de Plazos (con Pascua / Viernes Santo) y Costes Reales
+  // ========================================================================
+  const PLAZO_DATA = {
+    fianza: { dias: 30, tipo: 'naturales', nombre: 'Devolución de fianza al casero' },
+    sucesiones: { months: 6, tipo: 'meses', nombre: 'Impuesto de Sucesiones' },
+    desempleo: { dias: 15, tipo: 'habiles', nombre: 'Solicitud prestación desempleo SEPE' },
+    consumo: { dias: 30, tipo: 'naturales', nombre: 'Respuesta reclamación consumo' },
+    dgt_transfer: { dias: 30, tipo: 'naturales', nombre: 'Transferencia de vehículo DGT' },
+    baja_suministro: { dias: 2, tipo: 'habiles', nombre: 'Baja de suministro teleco' },
+    multa_dgt: { dias: 20, tipo: 'naturales', nombre: 'Pago reducido / alegaciones multa DGT' },
+    administracion: { months: 3, tipo: 'meses', nombre: 'Silencio administrativo general' },
   };
 
-  const start = new Date(deadline);
-  start.setHours(9, 0, 0);
-  const end = new Date(deadline);
-  end.setHours(10, 0, 0);
+  // Festivos nacionales fijos comunes en toda España (sin festivos autonómicos como 19/03)
+  const FIXED_HOLIDAYS_ES = {
+    '01-01': 'Año Nuevo',
+    '01-06': 'Reyes',
+    '05-01': 'Fiesta del Trabajo',
+    '08-15': 'Asunción',
+    '10-12': 'Fiesta Nacional',
+    '11-01': 'Todos los Santos',
+    '12-06': 'Constitución',
+    '12-08': 'Inmaculada',
+    '12-25': 'Navidad',
+  };
 
-  const ics = [
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    'PRODID:-//HagaClic//Calculadora//ES',
-    'BEGIN:VEVENT',
-    `DTSTART:${formatICSDate(start)}`,
-    `DTEND:${formatICSDate(end)}`,
-    `SUMMARY:⚠️ PLAZO: ${nombre}`,
-    `DESCRIPTION:Fecha límite para el trámite "${nombre}". Generado por HagaClic.`,
-    'BEGIN:VALARM',
-    'TRIGGER:-P1D',
-    'ACTION:DISPLAY',
-    `DESCRIPTION:Mañana vence el plazo de: ${nombre}`,
-    'END:VALARM',
-    'END:VEVENT',
-    'END:VCALENDAR'
-  ].join('\r\n');
-
-  const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `plazo_${nombre.replace(/\s+/g, '_').toLowerCase()}.ics`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
-  showToast('¡Evento de calendario descargado!');
-}
-
-const COST_DATA = {
-  dni: {
-    nombre: 'Renovación del DNI',
-    items: [
-      { label: 'Tasa oficial DNI (modelo 790-012)', value: '12,00 €' },
-      { label: 'Fotografía carnet (fotomatotón)', value: '4,00 - 6,00 €' },
-      { label: 'Volante empadronamiento (si cambio domicilio)', value: 'Gratuito' },
-      { label: 'TOTAL ESTIMADO', value: '12,00 - 18,00 €' },
-    ]
-  },
-  pasaporte: {
-    nombre: 'Renovación del Pasaporte',
-    items: [
-      { label: 'Tasa oficial Pasaporte (modelo 790-012)', value: '30,00 €' },
-      { label: 'Fotografía carnet', value: '4,00 - 6,00 €' },
-      { label: 'TOTAL ESTIMADO', value: '34,00 - 36,00 €' },
-    ]
-  },
-  dgt_transfer: {
-    nombre: 'Transferencia de vehículo (DGT)',
-    items: [
-      { label: 'Tasa DGT 4.1 (turismos)', value: '55,70 €' },
-      { label: 'Impuesto Transmisiones Patrimoniales (ITP)', value: 'Variable según CC.AA. y valor' },
-      { label: 'Informe de vehículo DGT', value: '8,67 €' },
-      { label: 'Gestoría (opcional)', value: '60,00 - 120,00 €' },
-      { label: 'TOTAL ESTIMADO (sin gestor)', value: '64,37 € + ITP' },
-    ]
-  },
-  sucesiones: {
-    nombre: 'Herencia / Sucesiones',
-    items: [
-      { label: 'Certificado Defunción (Registro Civil)', value: 'Gratuito' },
-      { label: 'Certificado Últimas Voluntades (modelo 790-006)', value: '3,86 €' },
-      { label: 'Certificado Seguros (modelo 790-006)', value: '3,86 €' },
-      { label: 'Aranceles notariales (escritura herencia)', value: '300 - 1.500 € (según valor)' },
-      { label: 'Registro de la Propiedad (inmuebles)', value: 'Variable' },
-      { label: 'Impuesto Sucesiones (modelo 650)', value: 'Variable por CC.AA. y parentesco' },
-      { label: 'Plusvalía municipal (IIVTNU)', value: 'Variable según municipio' },
-      { label: 'TOTAL ESTIMADO', value: 'Desde 308 € + impuestos' },
-    ]
-  },
-  empadronamiento: {
-    nombre: 'Empadronamiento',
-    items: [
-      { label: 'Trámite de alta/cambio padrón', value: 'Gratuito' },
-      { label: 'Volante de empadronamiento', value: 'Gratuito' },
-      { label: 'TOTAL', value: 'Gratuito' },
-    ]
-  },
-  extranjeria_nie: {
-    nombre: 'Cita Extranjería (NIE / TIE)',
-    items: [
-      { label: 'Tasa modelo 790-012 (NIE)', value: '12,00 €' },
-      { label: 'Tasa modelo 790-052 (TIE tarjeta)', value: '16,32 €' },
-      { label: 'Fotografías carnet (3 unidades)', value: '6,00 - 9,00 €' },
-      { label: 'TOTAL ESTIMADO (NIE + TIE)', value: '28,32 - 37,32 €' },
-    ]
-  },
-};
-
-function calculateCosts() {
-  const type = document.getElementById('calcCosteTramite').value;
-  const data = COST_DATA[type];
-  if (!data) return;
-
-  const container = document.getElementById('costResultBox');
-  container.innerHTML = `
-    <h4 style="font-size: 1.15rem; font-weight: 800; color: var(--primary); margin-bottom: 1rem;">💰 Desglose de costes: ${data.nombre}</h4>
-    ${data.items.map(item => `
-      <div class="cost-item">
-        <span class="cost-item-label">${item.label}</span>
-        <span class="cost-item-value">${item.value}</span>
-      </div>
-    `).join('')}
-    <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 1rem; font-style: italic;">
-      * Tasas oficiales actualizadas a normativa vigente. Las tasas autonómicas y municipales pueden variar. Consulta siempre en la sede electrónica oficial.
-    </p>
-  `;
-  container.style.display = 'block';
-  container.scrollIntoView({ behavior: 'smooth', block: 'center' });
-}
-
-// ============================================================================
-// 12. Chatbot Asistente Conversacional Inteligente Universal
-// ============================================================================
-let chatHistory = JSON.parse(localStorage.getItem('hagaclic_chat_history') || '[]');
-let chatOpen = false;
-
-const QUICK_SUGGESTIONS = [
-  "¿Cómo pedir el Ingreso Mínimo Vital?",
-  "Quiero recurrir una multa de la DGT",
-  "Alta de autónomos en Hacienda y Seg. Social",
-  "Baja por paternidad o maternidad",
-  "Nacionalidad española por residencia",
-  "El ayuntamiento no me contesta: ¿qué hacer?"
-];
-
-function toggleChatbotFromNav() {
-  const panel = document.getElementById('chatbotPanel');
-  if (!panel) return;
-  chatOpen = !chatOpen;
-  panel.style.display = chatOpen ? 'flex' : 'none';
-  if (chatOpen) {
-    if (chatHistory.length === 0) {
-      showInitialWelcome();
-    } else {
-      renderChatHistory();
-    }
-    const input = document.getElementById('chatbotInput');
-    if (input) setTimeout(() => input.focus(), 150);
+  // Cálculo del Domingo de Pascua (algoritmo gregoriano Meeus)
+  function easterSunday(year) {
+    const a = year % 19;
+    const b = Math.floor(year / 100);
+    const c = year % 100;
+    const d = Math.floor(b / 4);
+    const e = b % 4;
+    const f = Math.floor((b + 8) / 25);
+    const g = Math.floor((b - f + 1) / 3);
+    const h = (19 * a + b - d - g + 15) % 30;
+    const i = Math.floor(c / 4);
+    const k = c % 4;
+    const l = (32 + 2 * e + 2 * i - h - k) % 7;
+    const m = Math.floor((a + 11 * h + 22 * l) / 451);
+    const month = Math.floor((h + l - 7 * m + 114) / 31);
+    const day = ((h + l - 7 * m + 114) % 31) + 1;
+    return new Date(year, month - 1, day);
   }
-}
 
-function initChatbot() {
-  const fab = document.getElementById('chatbotFab');
-  const panel = document.getElementById('chatbotPanel');
-  const closeBtn = document.getElementById('chatbotClose');
-  const clearBtn = document.getElementById('chatbotClear');
-  const input = document.getElementById('chatbotInput');
-  const sendBtn = document.getElementById('chatbotSend');
+  function getHolidayLabel(date, ccaa) {
+    const y = date.getFullYear();
+    const mmdd = String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
+    if (FIXED_HOLIDAYS_ES[mmdd]) return FIXED_HOLIDAYS_ES[mmdd];
 
-  if (fab) {
-    fab.addEventListener('click', () => {
-      chatOpen = !chatOpen;
-      panel.style.display = chatOpen ? 'flex' : 'none';
-      if (chatOpen) {
-        if (chatHistory.length === 0) {
-          showInitialWelcome();
-        } else {
-          renderChatHistory();
-        }
-        input.focus();
+    const easter = easterSunday(y);
+    const sameDay = (d) => date.getMonth() === d.getMonth() && date.getDate() === d.getDate();
+
+    const goodFriday = new Date(y, easter.getMonth(), easter.getDate() - 2);
+    if (sameDay(goodFriday)) return 'Viernes Santo';
+
+    if (ccaa) {
+      if (ccaa.jueves_santo) {
+        const maundyThursday = new Date(y, easter.getMonth(), easter.getDate() - 3);
+        if (sameDay(maundyThursday)) return `Jueves Santo (${ccaa.name})`;
       }
+      if (ccaa.lunes_pascua) {
+        const easterMonday = new Date(y, easter.getMonth(), easter.getDate() + 1);
+        if (sameDay(easterMonday)) return `Lunes de Pascua (${ccaa.name})`;
+      }
+      const regionalMatch = (ccaa.festivos_fijos || []).find(([d]) => d === mmdd);
+      if (regionalMatch) return `${regionalMatch[1]} (${ccaa.name})`;
+    }
+    return null;
+  }
+
+  function parseLocalDate(str) {
+    const parts = (str || '').split('-').map(Number);
+    if (parts.length !== 3 || parts.some(isNaN)) return null;
+    return new Date(parts[0], parts[1] - 1, parts[2]);
+  }
+
+  function addWorkingDaysWithLog(startDate, days, ccaa) {
+    const cur = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
+    const skipped = [];
+    let added = 0;
+    while (added < days) {
+      cur.setDate(cur.getDate() + 1);
+      const dow = cur.getDay();
+      if (dow === 0 || dow === 6) continue;
+      const hol = getHolidayLabel(cur, ccaa);
+      if (hol) {
+        skipped.push(`${cur.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' })} ${hol}`);
+        continue;
+      }
+      added++;
+    }
+    return { deadline: cur, skipped };
+  }
+
+  function addMonthsClamped(startDate, months) {
+    const targetMonth = startDate.getMonth() + months;
+    const d = new Date(startDate.getFullYear(), targetMonth, 1);
+    const maxDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    d.setDate(Math.min(startDate.getDate(), maxDay));
+    return d;
+  }
+
+  function initCalculator() {
+    const dateInput = document.getElementById('calcFechaInicio');
+    if (dateInput) {
+      const now = new Date();
+      dateInput.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    }
+
+    document.querySelectorAll('.seg-tab[data-calc-tab]').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const target = tab.getAttribute('data-calc-tab');
+        document.querySelectorAll('.seg-tab').forEach((t) => {
+          const active = t === tab;
+          t.classList.toggle('active', active);
+          t.setAttribute('aria-selected', String(active));
+        });
+        document.getElementById('calcPanelPlazos').hidden = target !== 'plazos';
+        document.getElementById('calcPanelCostes').hidden = target !== 'costes';
+      });
+    });
+
+    const select = document.getElementById('calcTramiteSelect');
+    const syncCustom = () => {
+      const isCustom = select.value === 'custom';
+      document.getElementById('calcCustomGroup').hidden = !isCustom;
+      document.getElementById('calcCustomTypeGroup').hidden = !isCustom;
+    };
+    select?.addEventListener('change', syncCustom);
+    syncCustom();
+
+    document.getElementById('btnCalcDeadline')?.addEventListener('click', calculateDeadline);
+    document.getElementById('btnExportIcs')?.addEventListener('click', () => {
+      if (State.calcResult) downloadICS(State.calcResult.deadline, State.calcResult.nombre);
+    });
+    document.getElementById('btnCalcCosts')?.addEventListener('click', calculateCosts);
+  }
+
+  function openCalculatorWithPreset(preset, dias) {
+    switchView('calculator');
+    document.querySelector('.seg-tab[data-calc-tab="plazos"]')?.click();
+    const select = document.getElementById('calcTramiteSelect');
+    if (select) {
+      if (preset && PLAZO_DATA[preset]) {
+        select.value = preset;
+      } else {
+        select.value = 'custom';
+        const dInput = document.getElementById('calcCustomDias');
+        if (dInput) dInput.value = String(dias || 30);
+      }
+      select.dispatchEvent(new Event('change'));
+    }
+    calculateDeadline();
+  }
+
+  function calculateDeadline() {
+    const tramiteType = document.getElementById('calcTramiteSelect').value;
+    const startDate = parseLocalDate(document.getElementById('calcFechaInicio').value);
+    if (!startDate) return showToast('Selecciona una fecha válida');
+
+    const ccaa = getActiveCcaa();
+    let deadline, nombre, desc;
+    let skipped = [];
+
+    if (tramiteType === 'custom') {
+      const dias = Math.max(1, Math.min(3650, parseInt(document.getElementById('calcCustomDias').value, 10) || 30));
+      const tipo = document.getElementById('calcCustomTipo').value;
+      nombre = 'Plazo personalizado';
+      if (tipo === 'habiles') {
+        const res = addWorkingDaysWithLog(startDate, dias, ccaa);
+        deadline = res.deadline;
+        skipped = res.skipped;
+      } else {
+        deadline = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + dias);
+      }
+      desc = `${dias} días ${tipo === 'habiles' ? 'hábiles' : 'naturales'} desde el ${startDate.toLocaleDateString('es-ES')}.`;
+    } else {
+      const cfg = PLAZO_DATA[tramiteType];
+      nombre = cfg.nombre;
+      if (cfg.tipo === 'meses') {
+        deadline = addMonthsClamped(startDate, cfg.months);
+        desc = `${cfg.months} meses naturales desde el ${startDate.toLocaleDateString('es-ES')}.`;
+      } else if (cfg.tipo === 'habiles') {
+        const res = addWorkingDaysWithLog(startDate, cfg.dias, ccaa);
+        deadline = res.deadline;
+        skipped = res.skipped;
+        desc = `${cfg.dias} días hábiles desde el ${startDate.toLocaleDateString('es-ES')}${ccaa ? ` (con festivos de ${ccaa.name})` : ' (festivos nacionales + Viernes Santo)'}.`;
+      } else {
+        deadline = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + cfg.dias);
+        desc = `${cfg.dias} días naturales desde el ${startDate.toLocaleDateString('es-ES')}.`;
+      }
+    }
+
+    const diffDays = localDayDiff(deadline);
+    State.calcResult = { deadline, nombre };
+
+    const formattedDate = deadline.toLocaleDateString('es-ES', {
+      weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
+    });
+    document.getElementById('calcResultDate').textContent = formattedDate.charAt(0).toUpperCase() + formattedDate.slice(1);
+    const daysEl = document.getElementById('calcResultDays');
+    if (diffDays > 0) {
+      daysEl.innerHTML = `<span style="color:var(--success);font-weight:700;">Quedan ${diffDays} día${diffDays !== 1 ? 's' : ''}</span> — ${escapeHtml(desc)}`;
+    } else if (diffDays === 0) {
+      daysEl.innerHTML = `<span style="color:var(--danger);font-weight:800;">El plazo vence hoy</span> — ${escapeHtml(desc)}`;
+    } else {
+      daysEl.innerHTML = `<span style="color:var(--danger);font-weight:800;">Vencido hace ${Math.abs(diffDays)} día${Math.abs(diffDays) !== 1 ? 's' : ''}</span> — ${escapeHtml(desc)}`;
+    }
+    document.getElementById('calcResultNote').textContent = ccaa
+      ? `Incluye festivos habituales de ${ccaa.name}. Verifica el calendario laboral anual oficial y añade los 2 festivos locales de tu municipio (art. 30 Ley 39/2015).`
+      : 'Nota: elige tu Comunidad Autónoma arriba para descontar también festivos autonómicos; añade manualmente los 2 festivos locales (art. 30 Ley 39/2015).';
+
+    const skipEl = document.getElementById('calcSkippedHolidays');
+    if (skipEl) {
+      if (skipped.length) {
+        skipEl.innerHTML = `<span>Festivos descontados:</span> ${skipped.map((s) => `<span class="holiday-chip">${escapeHtml(s)}</span>`).join('')}`;
+        skipEl.hidden = false;
+      } else {
+        skipEl.hidden = true;
+      }
+    }
+    document.getElementById('calcResultBox').hidden = false;
+  }
+
+  function escapeICS(str) {
+    return String(str || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+  }
+
+  function downloadICS(deadline, title) {
+    const pad = (n) => String(n).padStart(2, '0');
+    const fmt = (d) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
+    const fmtUtc = (d) => `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`;
+
+    const start = new Date(deadline.getFullYear(), deadline.getMonth(), deadline.getDate(), 9, 0, 0);
+    const end = new Date(deadline.getFullYear(), deadline.getMonth(), deadline.getDate(), 10, 0, 0);
+    const uid = `hagaclic-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@hagaclic.es`;
+
+    const ics = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//HagaClic//Plazos//ES',
+      'CALSCALE:GREGORIAN',
+      'BEGIN:VEVENT',
+      `UID:${uid}`,
+      `DTSTAMP:${fmtUtc(new Date())}`,
+      `DTSTART:${fmt(start)}`,
+      `DTEND:${fmt(end)}`,
+      `SUMMARY:${escapeICS('PLAZO: ' + title)}`,
+      `DESCRIPTION:${escapeICS('Fecha límite estimada para "' + title + '". Generado con HagaClic.')}`,
+      'BEGIN:VALARM',
+      'TRIGGER:-P1D',
+      'ACTION:DISPLAY',
+      `DESCRIPTION:${escapeICS('Mañana vence el plazo: ' + title)}`,
+      'END:VALARM',
+      'END:VEVENT',
+      'END:VCALENDAR',
+    ].join('\r\n');
+
+    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+    const slug = (title || 'plazo').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').slice(0, 40);
+    triggerBlobDownload(blob, `plazo_${slug}.ics`);
+    showToast('Evento (.ics) descargado');
+  }
+
+  const COST_DATA = {
+    dni: {
+      nombre: 'Renovación del DNI',
+      items: [
+        ['Tasa oficial Policía Nacional', '12,00 €'],
+        ['Fotografía carnet (fotomatón)', '4,00 – 6,00 €'],
+        ['Volante empadronamiento (si cambio domicilio)', 'Gratuito'],
+        ['Exención familia numerosa o cambio de datos', '0,00 €'],
+        ['TOTAL HABITUAL ESTIMADO', '12,00 – 18,00 €'],
+      ],
+    },
+    pasaporte: {
+      nombre: 'Renovación del Pasaporte',
+      items: [
+        ['Tasa oficial Pasaporte', '30,00 €'],
+        ['Fotografía carnet', '4,00 – 6,00 €'],
+        ['Familia numerosa / mayores de 70 años', '0,00 €'],
+        ['TOTAL HABITUAL ESTIMADO', '34,00 – 36,00 €'],
+      ],
+    },
+    dgt_transfer: {
+      nombre: 'Transferencia de vehículo (DGT)',
+      items: [
+        ['Tasa DGT 1.5 (turismos y motos)', '55,70 €'],
+        ['Tasa DGT 1.2 (ciclomotores, alternativa)', '27,85 €'],
+        ['Informe de vehículo DGT (opcional, recomendado)', '8,67 €'],
+        ['Tasa DGT 4.1 (notificación de venta vendedor)', '8,67 €'],
+        ['Impuesto ITP (modelo 620/621 autonómico)', 'Variable CC.AA.'],
+        ['TOTAL SIN GESTORÍA (turismo)', '64,37 € + ITP'],
+      ],
+    },
+    sucesiones: {
+      nombre: 'Herencia y Sucesiones',
+      items: [
+        ['Certificado Literal de Defunción (Registro Civil)', 'Gratuito'],
+        ['Últimas Voluntades (modelo 790-006)', '3,86 €'],
+        ['Seguros de fallecimiento (modelo 790-006)', '3,86 €'],
+        ['Notaría y Registro de la Propiedad', 'Según masa hereditaria'],
+        ['Impuesto de Sucesiones y Plusvalía municipal', 'Variable CC.AA. / municipio'],
+        ['COSTE MÍNIMO ADMINISTRATIVO', '7,72 € + notaría/imp.'],
+      ],
+    },
+    empadronamiento: {
+      nombre: 'Empadronamiento municipal',
+      items: [
+        ['Alta o cambio en el Padrón Municipal', 'Gratuito'],
+        ['Volante / certificado de empadronamiento', 'Gratuito'],
+        ['TOTAL', '0,00 €'],
+      ],
+    },
+    extranjeria_nie: {
+      nombre: 'Extranjería (NIE y TIE)',
+      items: [
+        ['Cita previa en sede icpplus', 'Gratuita'],
+        ['Modelo 790-012 · Asignación de NIE', '9,84 €'],
+        ['Modelo 790-012 · Certificado UE / Familiar UE', '12,00 €'],
+        ['Modelo 790-012 · TIE primera concesión', '16,08 €'],
+        ['Modelo 790-012 · TIE renovación', '19,30 €'],
+        ['Modelo 790-012 · TIE larga duración', '21,87 €'],
+        ['Modelo 790-052 · Autorización por arraigo', '38,28 €'],
+      ],
+    },
+  };
+
+  function calculateCosts() {
+    const key = document.getElementById('calcCosteTramite').value;
+    const data = COST_DATA[key];
+    const box = document.getElementById('costResultBox');
+    if (!data || !box) return;
+    const ccaa = getActiveCcaa();
+    const rows = data.items.map(([lbl, val]) => [lbl, val]);
+    let extraNote = '';
+
+    if (key === 'dgt_transfer' && ccaa) {
+      rows[4] = [`ITP general orientativo en ${ccaa.name}`, ccaa.itp_general];
+      extraNote = ` En ${ccaa.name}: ${ccaa.itp_nota}`;
+    } else if (key === 'sucesiones' && ccaa) {
+      extraNote = ` En ${ccaa.name}: ${ccaa.sucesiones_nota}`;
+    }
+
+    const linkHtml = ccaa && (key === 'dgt_transfer' || key === 'sucesiones')
+      ? ` <a href="${escapeHtml(safeUrl(ccaa.sede_url))}" target="_blank" rel="noopener noreferrer" style="color:var(--accent);font-weight:700;">Sede de ${escapeHtml(ccaa.name)} ↗</a>`
+      : '';
+
+    box.innerHTML = `
+      <div class="cost-sheet-head">${escapeHtml(data.nombre)}${ccaa && (key === 'dgt_transfer' || key === 'sucesiones') ? ` · ${escapeHtml(ccaa.name)}` : ''}</div>
+      ${rows.map(([lbl, val]) => `<div class="cost-row"><span>${escapeHtml(lbl)}</span><span class="cost-val">${escapeHtml(val)}</span></div>`).join('')}
+      <div class="cost-foot">Tasas estatales contrastadas (diciembre 2026).${escapeHtml(extraNote)}${linkHtml}</div>
+    `;
+    box.hidden = false;
+  }
+
+  // ========================================================================
+  // 8. Compartir (<dialog> nativo + QR real ISO 18004)
+  // ========================================================================
+  function getShareUrl(tramiteId) {
+    const u = new URL(window.location.href);
+    u.search = '';
+    u.hash = '';
+    if (tramiteId) u.searchParams.set('tramite', tramiteId);
+    return u.toString();
+  }
+
+  function initShareDialog() {
+    const dlg = document.getElementById('shareDialog');
+    document.getElementById('btnCloseShare')?.addEventListener('click', () => dlg?.close());
+
+    if (navigator.share) {
+      document.getElementById('btnShareNative').hidden = false;
+    }
+
+    document.getElementById('btnShareNative')?.addEventListener('click', async () => {
+      if (!State.shareData) return;
+      try {
+        await navigator.share({
+          title: State.shareData.titulo,
+          text: State.shareData.resumen,
+          url: State.shareData.url,
+        });
+        dlg?.close();
+      } catch {
+        // Usuario canceló
+      }
+    });
+
+    document.getElementById('btnShareWhatsApp')?.addEventListener('click', () => {
+      if (!State.shareData) return;
+      const text = `*${State.shareData.titulo}*\n${State.shareData.resumen}\n\n${State.shareData.url}\n(Vía HagaClic)`;
+      window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener,noreferrer');
+      dlg?.close();
+    });
+
+    document.getElementById('btnShareEmail')?.addEventListener('click', () => {
+      if (!State.shareData) return;
+      const subject = `Guía de trámite: ${State.shareData.titulo}`;
+      const body = `Te comparto esta guía de HagaClic:\n\n${State.shareData.titulo}\n${State.shareData.resumen}\n\n${State.shareData.url}`;
+      window.location.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      dlg?.close();
+    });
+
+    document.getElementById('btnShareCopy')?.addEventListener('click', () => {
+      if (!State.shareData) return;
+      const url = State.shareData.url;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(() => {
+          showToast('Enlace copiado al portapapeles');
+          dlg?.close();
+        }).catch(() => fallbackCopy(url));
+      } else {
+        fallbackCopy(url);
+      }
+    });
+
+    document.getElementById('btnSharePrint')?.addEventListener('click', () => {
+      dlg?.close();
+      setTimeout(() => window.print(), 200);
     });
   }
 
-  closeBtn.addEventListener('click', () => {
-    chatOpen = false;
-    panel.style.display = 'none';
-  });
+  function fallbackCopy(text) {
+    const input = document.getElementById('shareUrlReadonly');
+    if (input) {
+      input.select();
+      showToast('Selecciona y copia el enlace (Ctrl+C)');
+    }
+  }
 
-  if (clearBtn) {
-    clearBtn.addEventListener('click', () => {
-      chatHistory = [];
-      localStorage.removeItem('hagaclic_chat_history');
-      showInitialWelcome();
+  function openShareModal(titulo, resumen, tramiteId) {
+    const dlg = document.getElementById('shareDialog');
+    if (!dlg) return;
+    const url = getShareUrl(tramiteId);
+    State.shareData = { titulo, resumen, url };
+
+    document.getElementById('shareSubtitle').textContent = titulo;
+    document.getElementById('shareUrlReadonly').value = url;
+
+    const canvas = document.getElementById('shareQrCanvas');
+    if (canvas && window.HagaClicQR) {
+      const ok = window.HagaClicQR.renderQRToCanvas(canvas, url, { size: 148, fg: '#13222E', bg: '#FFFFFF' });
+      canvas.hidden = !ok;
+    }
+    dlg.showModal();
+  }
+
+  // ========================================================================
+  // 9. Asistente Conversacional (100% funcional en Flask y modo estático)
+  // ========================================================================
+  const QUICK_PROMPTS = [
+    '¿Cómo pedir el Ingreso Mínimo Vital?',
+    'Quiero recurrir una multa de la DGT',
+    'Alta de autónomos en Hacienda y Seguridad Social',
+    'Permiso de maternidad o paternidad',
+    'Nacionalidad española por residencia',
+    'El ayuntamiento no me contesta: silencio administrativo',
+  ];
+
+  function setChatOpen(open) {
+    const panel = document.getElementById('chatbotPanel');
+    const fab = document.getElementById('chatbotFab');
+    if (!panel) return;
+    State.chatOpen = open;
+    panel.hidden = !open;
+    fab?.setAttribute('aria-expanded', String(open));
+    if (open) {
+      if (!State.chatHistory.length) renderChatWelcome();
+      else renderChatHistory();
+      setTimeout(() => document.getElementById('chatbotInput')?.focus(), 80);
+    }
+  }
+
+  function initChatbot() {
+    document.getElementById('chatbotFab')?.addEventListener('click', () => setChatOpen(!State.chatOpen));
+    document.getElementById('chatbotClose')?.addEventListener('click', () => setChatOpen(false));
+    document.getElementById('chatbotClear')?.addEventListener('click', () => {
+      State.chatHistory = [];
+      writeStorageJSON(STORAGE_KEYS.chat, []);
+      renderChatWelcome();
       showToast('Conversación reiniciada');
     });
-  }
-
-  sendBtn.addEventListener('click', () => sendChatMessage());
-  input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') sendChatMessage();
-  });
-}
-
-function showInitialWelcome() {
-  const container = document.getElementById('chatbotMessages');
-  container.innerHTML = '';
-  
-  const welcomeText = "¡Hola! 👋 Soy tu **Asistente de Trámites y Administración Pública de España**.\n\nPuedo orientarte sobre **cualquier trámite, ayuda, pensión, gestión de tráfico, extranjería, tributos o ayuntamientos**, aunque no esté en el catálogo predefinido.\n\nEscribe tu duda con tus propias palabras o elige una consulta habitual:";
-  appendMessageToDOM('bot', welcomeText);
-
-  // Render suggestion chips
-  const sugDiv = document.createElement('div');
-  sugDiv.className = 'chat-suggestions';
-  sugDiv.id = 'chatSuggestions';
-  sugDiv.innerHTML = `
-    <span class="chat-suggestions-title">💡 Preguntas habituales:</span>
-    <div class="chat-chips">
-      ${QUICK_SUGGESTIONS.map(s => `
-        <button type="button" class="chat-chip" onclick="askQuickSuggestion('${escapeHtml(s)}')">${escapeHtml(s)}</button>
-      `).join('')}
-    </div>
-  `;
-  container.appendChild(sugDiv);
-  container.scrollTop = container.scrollHeight;
-}
-
-function askQuickSuggestion(text) {
-  const sug = document.getElementById('chatSuggestions');
-  if (sug) sug.remove();
-  sendChatMessage(text);
-}
-
-function sendChatMessage(presetText) {
-  const input = document.getElementById('chatbotInput');
-  const text = (presetText !== undefined ? presetText : input.value).trim();
-  if (!text) return;
-  input.value = '';
-
-  // Remove chips if present
-  const sug = document.getElementById('chatSuggestions');
-  if (sug) sug.remove();
-
-  addUserMessage(text);
-  showTypingIndicator();
-
-  // Modo estático: el chatbot IA requiere el servidor Python (no disponible en Cloudflare Pages)
-  if (window.__TRAMITES_DATA__) {
-    removeTypingIndicator();
-    addBotMessage(
-      '🤖 El asistente conversacional con IA requiere el **servidor Python local** (ejecuta `run.bat` en tu PC).\n\n' +
-      'En la versión online puedes:\n' +
-      '- Explorar el **catálogo de trámites** y ver guías paso a paso\n' +
-      '- Usar la **calculadora de plazos** y costes\n' +
-      '- Generar **cartas PDF** (también requiere servidor local)\n\n' +
-      '¿Quieres ver el catálogo de trámites disponibles?',
-      [
-        { label: '📚 Ver Catálogo de Trámites', tipo: 'ir_catalogo' },
-        { label: '📅 Calculadora de Plazos', tipo: 'ir_calculadora' }
-      ]
-    );
-    return;
-  }
-
-  fetch('/api/chat', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      message: text,
-      history: chatHistory.slice(-8)
-    })
-  })
-    .then(r => {
-      if (!r.ok) throw new Error('Error en el servidor');
-      return r.json();
-    })
-    .then(data => {
-      removeTypingIndicator();
-      if (data && data.respuesta) {
-        addBotMessage(data.respuesta, data.acciones);
-      } else {
-        addBotMessage('He tenido un problema al procesar la respuesta. Por favor, reformula tu consulta o pulsa en Instancia General.');
+    document.getElementById('chatbotSend')?.addEventListener('click', () => sendChatMessage());
+    document.getElementById('chatbotInput')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        sendChatMessage();
       }
-    })
-    .catch(err => {
-      removeTypingIndicator();
-      addBotMessage('⚠️ Hubo una dificultad temporal de conexión. Puedes formular una Instancia Oficial ante la administración o ver el catálogo:', [
-        { label: '📄 Redactar Instancia General', tipo: 'generar_pdf', template: 'instancia_general', titulo: 'Instancia General' },
-        { label: '📚 Ver Catálogo de Trámites', tipo: 'ir_catalogo' }
-      ]);
     });
-}
-
-function addUserMessage(text) {
-  chatHistory.push({ role: 'user', text });
-  saveChatHistory();
-  appendMessageToDOM('user', text);
-}
-
-function addBotMessage(text, actions) {
-  chatHistory.push({ role: 'bot', text, actions });
-  saveChatHistory();
-  appendMessageToDOM('bot', text, actions);
-}
-
-function formatChatMarkdown(raw) {
-  if (!raw) return '';
-  // Escape HTML tags to prevent injection, preserving format
-  let text = raw
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
-
-  // Headers: ### Title -> <h4>Title</h4>
-  text = text.replace(/^### (.*$)/gim, '<h4>$1</h4>');
-  text = text.replace(/^## (.*$)/gim, '<h3>$1</h3>');
-
-  // Bold: **text** -> <strong>text</strong>
-  text = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-
-  // Bullet items: lines starting with • or -
-  text = text.replace(/^[•\-] (.*$)/gim, '<li>$1</li>');
-  text = text.replace(/(<li>.*<\/li>)/gms, '<ul>$1</ul>');
-  // Clean up nested adjacent uls
-  text = text.replace(/<\/ul>\s*<ul>/g, '');
-
-  // Numbered list items
-  text = text.replace(/^\d+\.\s+(.*$)/gim, '<li>$1</li>');
-
-  // Links: [Text](URL) -> <a href="URL" target="_blank">Text</a>
-  text = text.replace(/\[([^\]]+)\]\((https?:\/\/[^\)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
-
-  // Line breaks
-  text = text.replace(/\n\n/g, '<br><br>');
-  text = text.replace(/\n/g, '<br>');
-
-  return text;
-}
-
-function appendMessageToDOM(role, text, actions) {
-  const container = document.getElementById('chatbotMessages');
-  const div = document.createElement('div');
-  div.className = `chat-msg ${role}`;
-  
-  if (role === 'bot') {
-    div.innerHTML = formatChatMarkdown(text);
-  } else {
-    div.textContent = text;
   }
-  
-  if (actions && actions.length > 0) {
-    const actionContainer = document.createElement('div');
-    actionContainer.className = 'chat-action-btns';
-    actions.forEach((a, idx) => {
+
+  function renderChatWelcome() {
+    const box = document.getElementById('chatbotMessages');
+    if (!box) return;
+    box.innerHTML = '';
+    appendChatDOM(
+      'bot',
+      'Hola, soy el **Asistente HagaClic**. Pregúntame sobre cualquier trámite, ayuda, pensión, tributo, gestión de tráfico, extranjería o ayuntamientos en España.'
+    );
+    const wrap = document.createElement('div');
+    wrap.className = 'chat-chips-box';
+    wrap.id = 'chatSuggestionsBox';
+
+    const title = document.createElement('span');
+    title.className = 'chat-chips-title';
+    title.textContent = 'Consultas frecuentes';
+    wrap.appendChild(title);
+
+    const chips = document.createElement('div');
+    chips.className = 'chat-chips';
+    QUICK_PROMPTS.forEach((promptText) => {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `chat-action-btn ${idx === 0 ? 'primary' : ''}`;
-      btn.textContent = a.label;
-      btn.onclick = () => handleChatAction(a);
-      actionContainer.appendChild(btn);
+      btn.className = 'chat-chip';
+      btn.textContent = promptText;
+      btn.addEventListener('click', () => {
+        wrap.remove();
+        sendChatMessage(promptText);
+      });
+      chips.appendChild(btn);
     });
-    div.appendChild(actionContainer);
+    wrap.appendChild(chips);
+    box.appendChild(wrap);
+    box.scrollTop = box.scrollHeight;
   }
-  
-  container.appendChild(div);
-  container.scrollTop = container.scrollHeight;
-}
 
-function handleChatAction(action) {
-  const panel = document.getElementById('chatbotPanel');
-  if (!action) return;
-
-  switch (action.tipo) {
-    case 'ver_tramite':
-      if (action.id) {
-        openTramiteDetail(action.id);
-        panel.style.display = 'none';
-        chatOpen = false;
-      }
-      break;
-
-    case 'generar_pdf':
-      openGeneratorWithTemplate(action.template || 'instancia_general');
-      panel.style.display = 'none';
-      chatOpen = false;
-      break;
-
-    case 'calculadora':
-      switchView('calculadora');
-      panel.style.display = 'none';
-      chatOpen = false;
-      if (action.dias) {
-        const dInput = document.getElementById('calcDias');
-        if (dInput) {
-          dInput.value = action.dias;
-          calculateDeadline();
-        }
-      }
-      break;
-
-    case 'link_externo':
-      if (action.url) {
-        window.open(action.url, '_blank', 'noopener,noreferrer');
-      }
-      break;
-
-    case 'ir_catalogo':
-      switchView('catalog');
-      panel.style.display = 'none';
-      chatOpen = false;
-      break;
-
-    default:
-      if (action.onclick) {
-        try {
-          eval(action.onclick);
-        } catch (e) {
-          console.error(e);
-        }
-      }
-      break;
+  function formatSafeChatMarkdown(raw) {
+    let text = escapeHtml(raw || '');
+    text = text.replace(/^### (.*)$/gm, '<h4>$1</h4>');
+    text = text.replace(/^## (.*)$/gm, '<h3>$1</h3>');
+    text = text.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    text = text.replace(/\[([^\]]+)\]\((https?:\/\/[^\s"'<>)]+)\)/g, (_m, lbl, url) => {
+      const cleanRawUrl = url.replace(/&amp;/g, '&');
+      return `<a href="${escapeHtml(safeUrl(cleanRawUrl))}" target="_blank" rel="noopener noreferrer">${lbl}</a>`;
+    });
+    text = text.replace(/^(?:•|-|\d+\.)\s+(.*)$/gm, '<li>$1</li>');
+    text = text.replace(/(<li>[\s\S]*?<\/li>)+/g, (m) => `<ul>${m}</ul>`);
+    text = text.replace(/\n{2,}/g, '<br><br>').replace(/\n/g, '<br>');
+    return text;
   }
-}
 
-function showTypingIndicator() {
-  const container = document.getElementById('chatbotMessages');
-  const typing = document.createElement('div');
-  typing.className = 'chat-typing';
-  typing.id = 'chatTyping';
-  typing.innerHTML = '<span></span><span></span><span></span>';
-  container.appendChild(typing);
-  container.scrollTop = container.scrollHeight;
-}
+  function appendChatDOM(role, text, actions) {
+    const box = document.getElementById('chatbotMessages');
+    if (!box) return;
+    const msg = document.createElement('div');
+    msg.className = `chat-msg ${role === 'bot' ? 'bot' : 'user'}`;
+    if (role === 'bot') {
+      msg.innerHTML = formatSafeChatMarkdown(text);
+    } else {
+      msg.textContent = text;
+    }
 
-function removeTypingIndicator() {
-  const t = document.getElementById('chatTyping');
-  if (t) t.remove();
-}
+    if (role === 'bot' && Array.isArray(actions) && actions.length) {
+      const list = document.createElement('div');
+      list.className = 'chat-action-list';
+      actions.forEach((a, i) => {
+        if (!a || typeof a !== 'object') return;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `chat-action-btn ${i === 0 ? 'primary' : ''}`;
+        btn.textContent = String(a.label || 'Abrir');
+        btn.addEventListener('click', () => handleChatAction(a));
+        list.appendChild(btn);
+      });
+      msg.appendChild(list);
+    }
 
-function renderChatHistory() {
-  const container = document.getElementById('chatbotMessages');
-  container.innerHTML = '';
-  chatHistory.forEach(msg => {
-    appendMessageToDOM(msg.role, msg.text, msg.actions);
-  });
-}
+    box.appendChild(msg);
+    box.scrollTop = box.scrollHeight;
+  }
 
-function saveChatHistory() {
-  if (chatHistory.length > 30) chatHistory = chatHistory.slice(-30);
-  localStorage.setItem('hagaclic_chat_history', JSON.stringify(chatHistory));
-}
+  function renderChatHistory() {
+    const box = document.getElementById('chatbotMessages');
+    if (!box) return;
+    box.innerHTML = '';
+    State.chatHistory.forEach((m) => appendChatDOM(m.role, m.text, m.actions));
+  }
+
+  function pushChat(role, text, actions) {
+    State.chatHistory.push({ role, text, actions });
+    if (State.chatHistory.length > 30) State.chatHistory = State.chatHistory.slice(-30);
+    writeStorageJSON(STORAGE_KEYS.chat, State.chatHistory);
+    appendChatDOM(role, text, actions);
+  }
+
+  function showTyping() {
+    const box = document.getElementById('chatbotMessages');
+    if (!box) return;
+    const t = document.createElement('div');
+    t.className = 'chat-typing';
+    t.id = 'chatTypingDots';
+    t.innerHTML = '<span></span><span></span><span></span>';
+    box.appendChild(t);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function hideTyping() {
+    document.getElementById('chatTypingDots')?.remove();
+  }
+
+  function sendChatMessage(preset) {
+    const input = document.getElementById('chatbotInput');
+    const text = (preset !== undefined ? preset : input.value).trim();
+    if (!text) return;
+    input.value = '';
+    document.getElementById('chatSuggestionsBox')?.remove();
+
+    pushChat('user', text);
+    showTyping();
+
+    if (State.isStatic && window.HagaClicEngine) {
+      setTimeout(() => {
+        hideTyping();
+        const res = window.HagaClicEngine.answerAssistant(window.__HAGACLIC_DATA__, text);
+        pushChat('bot', res.respuesta, res.acciones);
+      }, 180);
+      return;
+    }
+
+    fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message: text,
+        history: State.chatHistory.slice(-8).map((m) => ({ role: m.role, text: m.text })),
+      }),
+    })
+      .then((r) => {
+        if (!r.ok) throw new Error('server error');
+        return r.json();
+      })
+      .then((data) => {
+        hideTyping();
+        if (data && data.respuesta) {
+          pushChat('bot', data.respuesta, data.acciones);
+        } else {
+          pushChat('bot', 'No pude interpretar la consulta. Reformúlala o abre una Instancia General en PDF.', [
+            { label: 'Redactar Instancia General PDF', tipo: 'generar_pdf', template: 'instancia_general' },
+          ]);
+        }
+      })
+      .catch(() => {
+        hideTyping();
+        // Degradación elegante: si no hay servidor pero tenemos motor local, responder igual
+        if (window.HagaClicEngine && window.__HAGACLIC_DATA__) {
+          const res = window.HagaClicEngine.answerAssistant(window.__HAGACLIC_DATA__, text);
+          pushChat('bot', res.respuesta, res.acciones);
+        } else {
+          pushChat('bot', 'Error temporal de conexión. Puedes redactar una Instancia Oficial o explorar el catálogo.', [
+            { label: 'Redactar Instancia General PDF', tipo: 'generar_pdf', template: 'instancia_general' },
+            { label: 'Ver catálogo de trámites', tipo: 'ir_catalogo' },
+          ]);
+        }
+      });
+  }
+
+  function handleChatAction(action) {
+    if (!action || !action.tipo) return;
+    switch (action.tipo) {
+      case 'ver_tramite':
+        if (action.id) {
+          setChatOpen(false);
+          openTramiteDetail(action.id);
+        }
+        break;
+      case 'generar_pdf':
+        setChatOpen(false);
+        openGeneratorWithTemplate(action.template || 'instancia_general');
+        break;
+      case 'calculadora':
+      case 'ir_calculadora':
+        setChatOpen(false);
+        openCalculatorWithPreset(action.preset || null, action.dias || 30);
+        break;
+      case 'link_externo':
+        if (action.url) {
+          window.open(safeUrl(action.url), '_blank', 'noopener,noreferrer');
+        }
+        break;
+      case 'ir_catalogo':
+        setChatOpen(false);
+        switchView('catalog');
+        break;
+      default:
+        break;
+    }
+  }
+})();

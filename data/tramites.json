@@ -4,57 +4,72 @@
     "titulo": "Renovar el Documento Nacional de Identidad (DNI)",
     "categoria": "Documentación y Ciudadanía",
     "icono": "id-card",
+    "organismo": "Dirección General de la Policía (Ministerio del Interior)",
+    "normativa": "Ley Orgánica 4/2015 y RD 1553/2005",
     "resumen": "Cómo renovar tu DNI por caducidad, pérdida, robo o cambio de domicilio de manera rápida y sin complicaciones.",
-    "coste": "12,00 € (en efectivo el día de la cita o pago telemático previo). Gratuito por cambio de domicilio/filiación o familia numerosa.",
-    "plazo": "Se puede renovar dentro de los últimos 180 días de vigencia (6 meses antes de que caduque).",
-    "donde": "Presencialmente en comisarías u oficinas de expedición de la Policía Nacional con cita previa obligatoria. La cita se solicita por internet o teléfono.",
-    "fuente_oficial": "Cuerpo Nacional de Policía - Ministerio del Interior (citapreviadnie.es)",
-    "fecha_verificacion": "Enero 2025 (Normativa según Ley Orgánica 4/2015 y RD 1553/2005)",
+    "coste": "12,00 € (efectivo exacto el día de la cita o pago telemático previo). Gratuito por cambio de domicilio/filiación o familia numerosa.",
+    "plazo": "Dentro de los últimos 180 días de vigencia (6 meses antes de que caduque).",
+    "donde": "Presencialmente en comisarías u oficinas de expedición de la Policía Nacional con cita previa obligatoria.",
+    "fuente_oficial": "Policía Nacional - Ministerio del Interior (citapreviadnie.es)",
+    "fecha_verificacion": "Diciembre 2026 (Ley Orgánica 4/2015 y RD 1553/2005)",
     "enlace_oficial": "https://www.citapreviadnie.es",
     "enlace_texto": "Sede Oficial Cita Previa DNI (Policía Nacional)",
     "plantilla_carta": null,
+    "calc_preset": null,
+    "plazo_dias_sugerido": 180,
     "pasos": [
       {
         "numero": 1,
         "titulo": "Solicitar cita previa oficial",
-        "descripcion": "Accede a la web oficial citapreviadnie.es o llama al teléfono gratuito 060. Puedes pedir cita hasta 180 días antes de que caduque tu documento actual."
+        "descripcion": "Accede exclusivamente a citapreviadnie.es (con «e» final de DNI electrónico) o llama al 060. Puedes pedir cita hasta 180 días antes de la caducidad. Nota: el 060 tiene tarifa fija de 1 minuto de llamada nacional (no suele incluirse en tarifas planas)."
       },
       {
         "numero": 2,
         "titulo": "Reunir la documentación necesaria",
-        "descripcion": "Consigue una fotografía reciente tamaño carnet. Si te has mudado recientemente, pide el volante de empadronamiento en tu ayuntamiento antes de acudir."
+        "descripcion": "Prepara una fotografía reciente tamaño carnet. Si te has mudado, solicita el volante de empadronamiento en tu ayuntamiento con menos de 3 meses de antigüedad."
       },
       {
         "numero": 3,
         "titulo": "Acudir a la oficina de expedición",
-        "descripcion": "Llega con 5-10 minutos de antelación a la comisaría seleccionada con tu DNI anterior y los documentos preparados."
+        "descripcion": "Llega con 5-10 minutos de antelación a la comisaría elegida con tu DNI anterior y los documentos en vigor."
       },
       {
         "numero": 4,
-        "titulo": "Abonar la tasa y registrar las huellas",
-        "descripcion": "Paga los 12,00 € exactos en efectivo (salvo que ya lo hayas pagado con tarjeta al pedir la cita por internet o tengas exención demostrada de familia numerosa)."
+        "titulo": "Abonar la tasa y registrar huellas",
+        "descripcion": "Paga los 12,00 € en efectivo (salvo pago telemático previo con tarjeta o exención de familia numerosa) y registra tus huellas dactilares."
       },
       {
         "numero": 5,
         "titulo": "Recogida inmediata y clave electrónica",
-        "descripcion": "Te entregan el DNI en el mismo acto. En los terminales de la oficina puedes establecer el PIN de tu certificado digital para trámites por internet."
+        "descripcion": "Te entregan el nuevo DNI en el acto. En los puntos de actualización puedes fijar el PIN de tu certificado electrónico para trámites online."
       }
     ],
     "documentos": [
-      "1 fotografía reciente en color (32x26 mm), fondo blanco, lisa y de frente, sin gafas oscuras ni prendas que oculten el óvalo facial.",
-      "DNI anterior (imprescindible entregarlo). Si lo perdiste o te lo robaron, denuncia policial previa o comunicación en la misma oficina.",
-      "Si cambiaste de domicilio: Certificado o volante de empadronamiento de tu ayuntamiento con antigüedad inferior a 3 meses.",
-      "Si cambian tus datos personales: Certificado literal de nacimiento expedido por el Registro Civil con antigüedad máxima de 6 meses.",
-      "Si eres familia numerosa: Título oficial o carnet de familia numerosa en vigor para obtener la exención total de los 12 €."
+      "1 fotografía reciente en color (32×26 mm), fondo blanco, lisa y de frente, sin gafas oscuras ni prendas que oculten el rostro.",
+      "DNI anterior (imprescindible entregarlo). En caso de pérdida o robo, denuncia policial previa o comunicación en la propia oficina.",
+      "Si cambiaste de domicilio: volante o certificado de empadronamiento del ayuntamiento con antigüedad inferior a 3 meses.",
+      "Si varían datos personales: certificado literal de nacimiento del Registro Civil con antigüedad máxima de 6 meses.",
+      "Si eres familia numerosa: título o carnet en vigor para obtener la exención total de los 12,00 €."
     ],
     "consejos": [
-      "No esperes a que caduque: puedes pedir cita con hasta 6 meses de anticipación.",
-      "Lleva el importe exacto de 12 € en monedas y billetes pequeños, los funcionarios no siempre disponen de cambio.",
-      "Si necesitas viajar de urgencia y no hay citas disponibles, acude a primera hora de la mañana a una comisaría con tu billete de viaje justificado."
+      "Desconfía de webs sin la «e» final (como citapreviadni.es) o que cobren por gestionar la cita: el servicio oficial de la Policía Nacional es gratuito.",
+      "Lleva los 12,00 € exactos en monedas o billetes pequeños si pagas en ventanilla.",
+      "Si debes viajar de urgencia sin cita disponible, acude a primera hora a una comisaría con el billete que acredite el desplazamiento."
     ],
     "palabras_clave": [
-      "dni", "renovar dni", "carnet identidad", "dni caducado", "perdida dni", "robo dni",
-      "policia", "060", "foto carnet", "tasas dni", "tasa 12 euros", "cita previa dni", "comisaria"
+      "dni",
+      "renovar dni",
+      "carnet identidad",
+      "dni caducado",
+      "perdida dni",
+      "robo dni",
+      "policia",
+      "060",
+      "foto carnet",
+      "tasas dni",
+      "tasa 12 euros",
+      "cita previa dni",
+      "comisaria"
     ]
   },
   {
@@ -62,51 +77,66 @@
     "titulo": "Darse de baja de una compañía de luz, gas o teléfono",
     "categoria": "Consumo y Suministros",
     "icono": "plug-x",
+    "organismo": "Oficina de Atención al Usuario de Telecomunicaciones / Consumo",
+    "normativa": "RD 899/2009 art. 7 y TRLGDCU art. 68",
     "resumen": "Cancela tu contrato de telefonía, fibra, luz o gas sin trabas, penalizaciones abusivas ni cobros después de irte.",
-    "coste": "Gratuito. La ley prohíbe cobrar por tramitar una baja. Solo pueden cobrarte penalización si firmaste permanencia legal y solo de forma proporcional a los meses restantes.",
-    "plazo": "Telecomunicaciones: máximo 2 días hábiles tras recibir la solicitud. Energía: se liquida en el siguiente ciclo o con lectura final.",
-    "donde": "Por el mismo canal en el que contrataste (teléfono/web) o formalmente mediante escrito fehaciente (recomendado burofax o carta certificada).",
-    "fuente_oficial": "Real Decreto 899/2009 (Carta derechos teleco) y Real Decreto Legislativo 1/2007 (TRLGDCU art. 68)",
-    "fecha_verificacion": "Enero 2025 (Conforme al art. 68 TRLGDCU y art. 7 RD 899/2009)",
-    "enlace_oficial": "https://usuariosteleco.mineco.gob.es/",
-    "enlace_texto": "Oficina de Atención al Usuario de Telecomunicaciones (Gobierno de España)",
+    "coste": "Gratuito. Está prohibido cobrar por tramitar la baja. Solo cabe penalización proporcional si existe permanencia legal vigente.",
+    "plazo": "Telecomunicaciones: máximo 2 días hábiles desde la recepción. Energía: liquidación en el siguiente ciclo o lectura final.",
+    "donde": "Por el mismo canal en que contrataste (teléfono/web) o mediante escrito fehaciente (burofax o carta certificada).",
+    "fuente_oficial": "RD 899/2009 y Real Decreto Legislativo 1/2007 (TRLGDCU art. 68)",
+    "fecha_verificacion": "Diciembre 2026 (RD 899/2009 y TRLGDCU art. 68)",
+    "enlace_oficial": "https://usuariosteleco.digital.gob.es/",
+    "enlace_texto": "Oficina de Atención al Usuario de Telecomunicaciones",
     "plantilla_carta": "baja_suministro",
+    "calc_preset": "baja_suministro",
+    "plazo_dias_sugerido": 7,
     "pasos": [
       {
         "numero": 1,
-        "titulo": "Comprobar si existe permanencia y equipos prestados",
-        "descripcion": "Revisa tu última factura o llama a la compañía para comprobar si tienes permanencia activa o aparatos en régimen de cesión (router de fibra, decodificador TV)."
+        "titulo": "Revisar permanencia y equipos cedidos",
+        "descripcion": "Consulta tu última factura o llama a la operadora para confirmar si tienes permanencia activa o equipos en cesión (router, decodificador TV)."
       },
       {
         "numero": 2,
         "titulo": "Generar y enviar la carta formal de baja",
-        "descripcion": "Usa nuestro generador para crear la carta oficial con tus datos, número de contrato/CUPS y fecha. Envíala por correo certificado con acuse, burofax o a través de su canal de bajas exigiendo número de referencia."
+        "descripcion": "Crea la carta oficial con tus datos y número de contrato/CUPS en el generador de HagaClic. Envíala por correo certificado con acuse o canal de bajas exigiendo número de referencia."
       },
       {
         "numero": 3,
-        "titulo": "Devolver los equipos y exigir comprobante",
-        "descripcion": "Dispones habitualmente de 15 a 30 días para devolver el router o aparatos en una tienda autorizada o mediante mensajero. Guarda siempre el justificante firmado de entrega."
+        "titulo": "Devolver los equipos y exigir resguardo",
+        "descripcion": "Suelen dar entre 15 y 30 días para entregar el router o decodificador en tienda autorizada o mensajero. Guarda siempre el justificante sellado."
       },
       {
         "numero": 4,
-        "titulo": "Revisar la factura final",
-        "descripcion": "Comprueba que en la última factura no te cobren días posteriores al plazo legal de baja (2 días hábiles) ni conceptos inventados. Si intentan cobrar indebidamente, puedes ordenar la devolución bancaria aportando la carta de baja."
+        "titulo": "Auditar la factura final",
+        "descripcion": "Comprueba que no facturen días posteriores al plazo legal de 2 días hábiles ni cargos indebidos. Ante un cobro incorrecto, podrás reclamar y devolver el recibo con tu prueba de baja."
       }
     ],
     "documentos": [
       "DNI o NIE del titular del contrato.",
-      "Última factura donde figure el número de contrato, código CUPS (en luz/gas) o número telefónico de la línea.",
-      "Carta formal de solicitud de baja con acuse de recibo generada en HagaClic.",
-      "Justificante de entrega y devolución de equipos (routers, decodificadores) sellado por la tienda o transportista."
+      "Última factura con número de contrato, código CUPS (luz/gas) o número telefónico.",
+      "Carta formal de solicitud de baja generada en HagaClic con acuse de recibo.",
+      "Justificante sellado de devolución de equipos (router, decodificador)."
     ],
     "consejos": [
-      "Tienes derecho por ley a darte de baja por el mismo medio por el que te diste de alta (por ejemplo, si te diste de alta por teléfono, deben admitir la baja por teléfono, aunque recomendamos por escrito para que quede constancia).",
-      "Apunta siempre el nombre del operador, la fecha, la hora exacta y el número de expediente de la solicitud de baja.",
-      "No bloquees la domiciliación bancaria antes de tiempo: primero solicita la baja formalmente y comprueba la factura final para evitar que te incluyan en ficheros de morosos."
+      "Tienes derecho legal a darte de baja por el mismo medio por el que te diste de alta, aunque dejar constancia escrita te protege mucho mejor.",
+      "Anota siempre nombre del agente, fecha, hora y número de expediente de la baja.",
+      "No bloquees la domiciliación bancaria antes de recibir la factura final para evitar inclusiones indebidas en ficheros de solvencia."
     ],
     "palabras_clave": [
-      "baja luz", "baja telefono", "cancelar movistar", "cancelar vodafone", "cancelar orange",
-      "baja gas", "dar de baja fibra", "router", "iberdrola", "endesa", "naturgy", "permanencia", "recibo luz"
+      "baja luz",
+      "baja telefono",
+      "cancelar movistar",
+      "cancelar vodafone",
+      "cancelar orange",
+      "baja gas",
+      "dar de baja fibra",
+      "router",
+      "iberdrola",
+      "endesa",
+      "naturgy",
+      "permanencia",
+      "recibo luz"
     ]
   },
   {
@@ -114,53 +144,66 @@
     "titulo": "Reclamar la fianza del alquiler al casero o arrendador",
     "categoria": "Vivienda y Alquiler",
     "icono": "home",
-    "resumen": "Exige la devolución de tu dinero de fianza tras dejar el piso en regla una vez transcurrido el mes que marca la ley.",
-    "coste": "Gratuito. La reclamación previa no tiene coste judicial. Si acudes al juzgado hasta 2.000 €, el juicio verbal no requiere abogado ni procurador.",
-    "plazo": "El propietario tiene exactamente 1 mes natural desde la entrega de llaves. Desde el día 31 devenga intereses de demora automáticos.",
-    "donde": "Requerimiento previo por escrito (burofax o carta con acuse) y, si no paga, Juzgado de Primera Instancia de la localidad del inmueble.",
-    "fuente_oficial": "Ley 29/1994 de Arrendamientos Urbanos (LAU), artículo 36.4",
-    "fecha_verificacion": "Febrero 2025 (Artículo 36.4 de la LAU y criterios del Tribunal Supremo)",
+    "organismo": "Requerimiento extrajudicial / Juzgado de Primera Instancia",
+    "normativa": "Ley 29/1994 (LAU) art. 36.4",
+    "resumen": "Exige la devolución íntegra de tu fianza tras dejar el piso en regla una vez transcurrido el mes que marca la ley.",
+    "coste": "Gratuito. La reclamación previa no tiene coste. En juicio verbal hasta 2.000 € no necesitas abogado ni procurador.",
+    "plazo": "1 mes natural desde la entrega de llaves. Desde el día 31 devenga el interés legal del dinero.",
+    "donde": "Requerimiento previo por escrito (burofax o carta con acuse) y, si persiste el impago, Juzgado de Primera Instancia del inmueble.",
+    "fuente_oficial": "Ley 29/1994 de Arrendamientos Urbanos (LAU), art. 36.4",
+    "fecha_verificacion": "Diciembre 2026 (Art. 36.4 de la LAU y criterios del TS)",
     "enlace_oficial": "https://www.mivau.gob.es/",
     "enlace_texto": "Ministerio de Vivienda y Agenda Urbana",
     "plantilla_carta": "reclamar_fianza",
+    "calc_preset": "fianza",
+    "plazo_dias_sugerido": 30,
     "pasos": [
       {
         "numero": 1,
-        "titulo": "Firmar la entrega de llaves y estado del inmueble",
-        "descripcion": "El día que dejas la vivienda, firma junto al arrendador un documento de resolución donde conste la entrega de llaves, lecturas de contadores y que el piso se deja en buen estado."
+        "titulo": "Firmar documento de fin de contrato y llaves",
+        "descripcion": "Al abandonar el piso, firma junto al propietario el acta de entrega de llaves con lecturas de contadores y conformidad sobre el estado de la vivienda."
       },
       {
         "numero": 2,
-        "titulo": "Dejar transcurrir el mes natural legal",
-        "descripcion": "La ley concede al propietario 30 días para comprobar consumos pendientes y revisar el inmueble. Durante este tiempo no puedes exigir legalmente intereses."
+        "titulo": "Respetar el mes natural legal",
+        "descripcion": "La ley concede 30 días naturales al arrendador para revisar suministros pendientes y desperfectos. A partir del día 31 empieza a devengar intereses legales."
       },
       {
         "numero": 3,
-        "titulo": "Enviar requerimiento formal con apercibimiento legal",
-        "descripcion": "Pasado el mes sin cobrar o ante descuentos sin factura profesional, genera en HagaClic la carta oficial de reclamación previa y envíala dándole un plazo de 7 a 10 días."
+        "titulo": "Enviar requerimiento formal fehaciente",
+        "descripcion": "Genera en HagaClic la carta oficial de devolución de fianza (art. 36.4 LAU) otorgando 7 días naturales para transferir el importe."
       },
       {
         "numero": 4,
-        "titulo": "Demanda de Juicio Verbal en el Juzgado (sin abogado)",
-        "descripcion": "Si no abona la fianza, acude al decanato de los juzgados y presenta el formulario oficial de demanda de Juicio Verbal por reclamación de cantidad (totalmente gratuito para cantidades de hasta 2.000 €)."
+        "titulo": "Demanda de Juicio Verbal (sin abogado)",
+        "descripcion": "Si no abona ni justifica con facturas con IVA, presenta el impreso normalizado de Juicio Verbal en el juzgado (gratuito para reclamaciones de hasta 2.000 €)."
       }
     ],
     "documentos": [
-      "Copia del contrato de alquiler firmado.",
-      "Documento de resolución de contrato y entrega de llaves firmado por ambas partes.",
-      "Fotografías o vídeos del estado de la vivienda tomadas el día en que entregaste las llaves.",
-      "Últimos recibos pagados de suministros y renta que demuestren que estás al corriente de pago.",
-      "Carta de requerimiento fehaciente generada con HagaClic con resguardo de envío.",
-      "En caso de que alegue desperfectos: exigir que aporte facturas reales (los presupuestos no sirven por sí solos ante un juez)."
+      "Copia del contrato de arrendamiento firmado.",
+      "Acta de resolución y entrega de llaves firmada por ambas partes.",
+      "Fotografías o vídeos del estado del piso tomados el día de salida.",
+      "Últimos recibos de renta y suministros abonados.",
+      "Carta de requerimiento fehaciente generada en HagaClic y resguardo de envío.",
+      "Facturas oficiales con IVA (nunca simples presupuestos) si el casero alega reparaciones."
     ],
     "consejos": [
-      "El casero no puede descontar nada por el 'desgaste por uso ordinario' del piso (como marcas en paredes o pintura antigua). Solo puede descontar roturas atribuibles a negligencia.",
-      "Cualquier descuento que pretenda hacer debe estar respaldado por facturas oficiales con IVA emitidas por profesionales, nunca presupuestos o cálculos arbitrarios.",
-      "A partir de los 30 días de la entrega de llaves, la cantidad devengará el interés legal del dinero fijado por los Presupuestos Generales del Estado."
+      "El desgaste por uso ordinario (roces leves, pintura antigua) no puede descontarse de la fianza.",
+      "Exige siempre facturas reales con IVA emitido por un profesional: un presupuesto unilateral no basta ante un juez.",
+      "Desde el día 31 tras la entrega de llaves se devengan intereses legales automáticos."
     ],
     "palabras_clave": [
-      "fianza casero", "devolver fianza", "fianza alquiler", "arrendador", "entrega llaves",
-      "lau 36", "piso alquiler", "fianza no devuelta", "casero no paga", "retener fianza", "reclamar fianza"
+      "fianza casero",
+      "devolver fianza",
+      "fianza alquiler",
+      "arrendador",
+      "entrega llaves",
+      "lau 36",
+      "piso alquiler",
+      "fianza no devuelta",
+      "casero no paga",
+      "retener fianza",
+      "reclamar fianza"
     ]
   },
   {
@@ -168,51 +211,64 @@
     "titulo": "Reclamar una compra defectuosa o servicio ante Consumo",
     "categoria": "Consumo y Suministros",
     "icono": "shopping-bag",
-    "resumen": "Cómo hacer valer tu garantía de 3 años, exigir el reembolso o recurrir a los organismos oficiales si la tienda no responde.",
-    "coste": "100% gratuito tanto la reclamación ante la empresa como la mediación en la OMIC y el Arbitraje de Consumo.",
-    "plazo": "Garantía legal de 3 años para productos nuevos (2 años para productos comprados antes de 2022). La empresa debe contestar reclamaciones en máximo 1 mes.",
-    "donde": "Primero reclamación formal por escrito a la empresa vendedora. Si no resuelven, en la OMIC (Oficina Municipal de Información al Consumidor) de tu ayuntamiento.",
-    "fuente_oficial": "Real Decreto Legislativo 1/2007 (TRLGDCU) y Sistema Arbitral de Consumo",
-    "fecha_verificacion": "Enero 2025 (Garantía legal de 3 años y presunción de falta de conformidad de 2 años)",
-    "enlace_oficial": "https://www.consumo.gob.es/",
-    "enlace_texto": "Ministerio de Derechos Sociales, Consumo y Agenda 2030",
+    "organismo": "OMIC Municipal / Junta Arbitral de Consumo (DSCA)",
+    "normativa": "RDL 1/2007 (TRLGDCU) mod. RDL 7/2021",
+    "resumen": "Cómo hacer valer tu garantía legal de 3 años, exigir reparación, sustitución o reembolso y acudir a Consumo gratuitamente.",
+    "coste": "100% gratuito tanto la reclamación previa como la mediación OMIC y el Sistema Arbitral de Consumo.",
+    "plazo": "Garantía legal de 3 años en bienes nuevos (presunción de defecto de fábrica durante los primeros 2 años). La empresa responde en 1 mes.",
+    "donde": "Primero reclamación escrita a la tienda; si no resuelve, en la OMIC de tu ayuntamiento o Consumo autonómico.",
+    "fuente_oficial": "Ministerio de Derechos Sociales, Consumo y Agenda 2030 (TRLGDCU)",
+    "fecha_verificacion": "Diciembre 2026 (Garantía de 3 años y presunción de 2 años)",
+    "enlace_oficial": "https://dsca.sede.gob.es/",
+    "enlace_texto": "Sede de Derechos Sociales, Consumo y Agenda 2030",
     "plantilla_carta": "reclamacion_empresa",
+    "calc_preset": "consumo",
+    "plazo_dias_sugerido": 30,
     "pasos": [
       {
         "numero": 1,
-        "titulo": "Reclamación previa por escrito a la tienda o fabricante",
-        "descripcion": "Genera la carta formal en HagaClic indicando la fecha de compra, el fallo del producto y solicitando expresamente la reparación, sustitución o devolución del dinero."
+        "titulo": "Reclamación formal previa al vendedor",
+        "descripcion": "Genera la carta en HagaClic indicando fecha de compra, defecto observado y exigiendo reparación, sustitución o devolución del importe."
       },
       {
         "numero": 2,
-        "titulo": "Plazo de respuesta obligatorio de 30 días",
-        "descripcion": "Por ley, el servicio de atención al cliente de la empresa tiene la obligación de contestar a tu reclamación en un plazo máximo de 1 mes natural."
+        "titulo": "Esperar respuesta en plazo máximo de 30 días",
+        "descripcion": "La empresa debe contestar motivadamente en un máximo de 1 mes natural desde la recepción de la reclamación."
       },
       {
         "numero": 3,
-        "titulo": "Pedir la Hoja Oficial de Reclamaciones o acudir a la OMIC",
-        "descripcion": "Si no contestan o rechazan la solución justa, presenta una reclamación oficial en la OMIC de tu municipio adjuntando la carta previa y el ticket de compra."
+        "titulo": "Hoja de Reclamaciones y OMIC",
+        "descripcion": "Si niegan la garantía o no responden, pide la Hoja Oficial de Reclamaciones y acude a la OMIC de tu municipio con copia y ticket."
       },
       {
         "numero": 4,
-        "titulo": "Arbitraje de Consumo",
-        "descripcion": "Solicita que el caso sea resuelto por la Junta Arbitral de Consumo. Es un procedimiento rápido, gratuito y su dictamen (laudo) tiene la misma fuerza obligatoria que una sentencia judicial."
+        "titulo": "Solicitar Arbitraje de Consumo",
+        "descripcion": "Un laudo de la Junta Arbitral es gratuito, rápido y tiene la misma fuerza ejecutiva que una sentencia judicial."
       }
     ],
     "documentos": [
-      "Factura, ticket de compra o resguardo del cargo bancario de la compra.",
-      "Fotografías o vídeos que demuestren el defecto, avería o falta de conformidad.",
-      "Copia de la carta formal de reclamación previa generada en HagaClic y acuse de envío.",
-      "Copia de las respuestas de la tienda (si las hubiera) o justificante del silencio tras 30 días."
+      "Factura, ticket de compra o justificante de cargo bancario.",
+      "Fotografías o vídeos claros que acrediten el defecto o avería.",
+      "Carta de reclamación previa generada en HagaClic con acuse de envío.",
+      "Respuestas recibidas de la empresa (o justificante de silencio tras 30 días)."
     ],
     "consejos": [
-      "Durante los dos primeros años desde la compra, se presume legalmente que el defecto ya venía de fábrica y es el vendedor quien debe demostrar lo contrario (no tú).",
-      "No aceptes que te remitan obligatoriamente al fabricante si compraste en tienda: como consumidor tienes derecho a que responda el vendedor directo.",
-      "La garantía no cubre daños por golpes accidentales, pero sí cualquier defecto de funcionamiento o pieza defectuosa."
+      "Durante los 2 primeros años se presume legalmente que la avería es de origen; es la tienda quien debe probar lo contrario.",
+      "Responde siempre el vendedor directo: no aceptes que te deriven obligatoriamente al fabricante.",
+      "Los fabricantes deben mantener piezas de repuesto durante un mínimo de 10 años desde el cese de fabricación."
     ],
     "palabras_clave": [
-      "compra defectuosa", "producto roto", "garantia 3 anos", "garantia", "devolucion dinero",
-      "omic", "reclamar tienda", "consumo", "arbitraje consumo", "aparato averiado", "reclamacion comercio"
+      "compra defectuosa",
+      "producto roto",
+      "garantia 3 anos",
+      "garantia",
+      "devolucion dinero",
+      "omic",
+      "reclamar tienda",
+      "consumo",
+      "arbitraje consumo",
+      "aparato averiado",
+      "reclamacion comercio"
     ]
   },
   {
@@ -220,110 +276,136 @@
     "titulo": "Empadronarse en tu municipio (Alta en el Padrón Municipal)",
     "categoria": "Documentación y Ciudadanía",
     "icono": "map-pin",
-    "resumen": "El trámite indispensable para acreditar tu domicilio legal, tener médico de cabecera asignado, votar y escolarizar a tus hijos.",
+    "organismo": "Ayuntamiento de tu municipio / INE",
+    "normativa": "Ley 7/1985 de Bases del Régimen Local (arts. 15-18)",
+    "resumen": "Trámite clave para acreditar tu domicilio legal, acceder al médico de cabecera, escolarizar hijos y votar.",
     "coste": "Totalmente gratuito.",
-    "plazo": "Obligatorio hacerlo al cambiar de residencia habitual. El volante se entrega en el mismo día presencialmente, o en 3-7 días hábiles si lo pides por internet.",
-    "donde": "En el Ayuntamiento donde resides (Oficina de Atención Ciudadana) de forma presencial o por la sede electrónica municipal si tienes Cl@ve o certificado digital.",
-    "fuente_oficial": "Ley 7/1985 de Bases del Régimen Local (artículos 15 al 18) e Instituto Nacional de Estadística (INE)",
-    "fecha_verificacion": "Enero 2025 (Normativa estatal de régimen local)",
+    "plazo": "Al cambiar de residencia habitual. El volante suele entregarse en el día (presencial) o en 3-7 días hábiles (telemático).",
+    "donde": "Oficina de Atención Ciudadana (OAC) de tu ayuntamiento o su sede electrónica con Cl@ve o certificado.",
+    "fuente_oficial": "Ley 7/1985 de Bases del Régimen Local e INE",
+    "fecha_verificacion": "Diciembre 2026 (Normativa estatal de régimen local)",
     "enlace_oficial": "https://sede.gob.es",
-    "enlace_texto": "Directorio de Sedes Electrónicas Municipales (Sede.gob.es)",
+    "enlace_texto": "Directorio de Sedes Electrónicas (sede.gob.es)",
     "plantilla_carta": null,
+    "calc_preset": null,
+    "plazo_dias_sugerido": 15,
     "pasos": [
       {
         "numero": 1,
-        "titulo": "Pedir cita previa en tu ayuntamiento",
-        "descripcion": "Accede a la página web de tu ayuntamiento o llama a atención al ciudadano (010 en grandes ciudades) para pedir cita de Padrón de Habitantes."
+        "titulo": "Solicitar cita en tu ayuntamiento",
+        "descripcion": "Pide cita previa de Padrón de Habitantes en la web municipal o llamando al 010 (en grandes capitales)."
       },
       {
         "numero": 2,
-        "titulo": "Cumplimentar la hoja padronal",
-        "descripcion": "Descarga o rellena el impreso oficial de inscripción padronal con los datos de todas las personas que van a vivir en el domicilio y sus firmas."
+        "titulo": "Rellenar la hoja padronal",
+        "descripcion": "Completa el impreso oficial con los datos y firmas de todas las personas mayores de edad que se empadronan en la vivienda."
       },
       {
         "numero": 3,
-        "titulo": "Aportar el justificante de la vivienda",
-        "descripcion": "Si eres propietario, lleva las escrituras o el último IBI. Si eres inquilino, lleva tu contrato de alquiler y el último recibo del mes pagado."
+        "titulo": "Acreditar el uso de la vivienda",
+        "descripcion": "Si es propiedad: escritura o último recibo del IBI. Si es alquiler: contrato en vigor y último recibo. Si vives con alguien: autorización firmada + DNI del titular."
       },
       {
         "numero": 4,
-        "titulo": "Obtención del volante o certificado",
-        "descripcion": "El funcionario registrará el alta y te entregará el volante de empadronamiento oficial que certifica tu residencia."
+        "titulo": "Recibir el volante de empadronamiento",
+        "descripcion": "El funcionario procesa el alta y expide el volante oficial que certifica tu residencia habitual."
       }
     ],
     "documentos": [
-      "Hoja padronal del ayuntamiento debidamente cumplimentada y firmada por todos los mayores de edad que se inscriben.",
-      "Documento original de identidad en vigor de todos los miembros: DNI, NIE o Pasaporte. Para menores de edad: Libro de Familia o certificado de nacimiento.",
-      "Si la vivienda es de tu propiedad: Escritura de propiedad, nota simple del Registro (<3 meses) o último recibo del IBI.",
-      "Si estás de alquiler: Contrato de arrendamiento en vigor a tu nombre (+ último recibo del alquiler o de suministro pagado).",
-      "Si la vivienda no está a tu nombre o vives en casa de otra persona: Autorización por escrito de la persona empadronada titular + copia de su documento de identidad."
+      "Hoja padronal cumplimentada y firmada por los mayores de edad.",
+      "DNI, NIE o pasaporte original en vigor de cada persona (menores: Libro de Familia o partida de nacimiento).",
+      "Propiedad: escritura, nota simple (<3 meses) o recibo IBI.",
+      "Alquiler: contrato de arrendamiento en vigor y último recibo pagado.",
+      "Autorización por escrito y copia del DNI del titular si te empadronas en domicilio ajeno."
     ],
     "consejos": [
-      "El empadronamiento es un derecho y una obligación legal de todos los vecinos, con independencia de su situación administrativa o laboral.",
-      "Pide varios volantes de empadronamiento el mismo día, ya que los necesitarás para el centro de salud, trámites del DNI y ayudas públicas.",
-      "Recuerda que los certificados tienen generalmente una validez oficial de 3 meses desde su expedición."
+      "El empadronamiento es un derecho y obligación legal de todo residente, con independencia de su situación administrativa.",
+      "Solicita dos o tres volantes el mismo día: te los pedirán para DNI, centro de salud y ayudas.",
+      "Los certificados padronales suelen tener validez oficial de 3 meses."
     ],
     "palabras_clave": [
-      "empadronarse", "padron", "volante padron", "certificado empadronamiento", "ayuntamiento",
-      "alta padron", "cambio domicilio", "residencia", "medico cabecera", "oac", "inscripcion municipal"
+      "empadronarse",
+      "padron",
+      "volante padron",
+      "certificado empadronamiento",
+      "ayuntamiento",
+      "alta padron",
+      "cambio domicilio",
+      "residencia",
+      "medico cabecera",
+      "oac",
+      "inscripcion municipal"
     ]
   },
   {
     "id": "cita-previa-extranjeria",
-    "titulo": "Solicitar cita previa en Extranjería",
+    "titulo": "Solicitar cita previa en Extranjería (NIE / TIE)",
     "categoria": "Extranjería e Inmigración",
     "icono": "globe",
-    "resumen": "Pasos oficiales para conseguir tu cita de toma de huellas (TIE), recogida de tarjeta o trámites de residencia de forma gratuita.",
-    "coste": "La cita previa es 100% gratuita por ley. No pagues a intermediarios. (La tarjeta TIE física conlleva una tasa posterior modelo 790-012 de 16 a 22 € aprox.).",
-    "plazo": "Las citas se ofertan periódicamente en el portal del Estado (habitualmente en horarios de mañana según la provincia).",
-    "donde": "Exclusivamente por internet a través de la Sede Electrónica de Administraciones Públicas (portal oficial icpplus del Ministerio).",
-    "fuente_oficial": "Ministerio de Política Territorial y Memoria Democrática - Secretaría de Estado de Función Pública",
-    "fecha_verificacion": "Enero 2025 (Portal oficial sede.administracionespublicas.gob.es)",
-    "enlace_oficial": "https://sede.administracionespublicas.gob.es/icpplus/index.html",
+    "organismo": "Ministerio de Política Territorial / Policía Nacional",
+    "normativa": "Sede icpplus — Modelo 790 código 012 y 052",
+    "resumen": "Pasos oficiales para conseguir cita gratuita de toma de huellas (TIE), asignación de NIE o residencia sin caer en estafas.",
+    "coste": "La cita es 100% gratuita. Tasas oficiales 790-012: NIE 9,84 € · TIE inicial 16,08 € · Renovación TIE 19,30 € · Larga duración 21,87 €.",
+    "plazo": "30 días naturales desde la resolución favorable para solicitar la toma de huellas.",
+    "donde": "Exclusivamente por internet en el portal oficial icpplus de la Sede de Administraciones Públicas.",
+    "fuente_oficial": "Sede Electrónica de Administraciones Públicas (icpplus)",
+    "fecha_verificacion": "Diciembre 2026 (Tasas oficiales modelo 790-012)",
+    "enlace_oficial": "https://icp.administracionelectronica.gob.es/icpplus/index.html",
     "enlace_texto": "Portal Oficial Cita Previa Extranjería (icpplus)",
     "plantilla_carta": null,
+    "calc_preset": null,
+    "plazo_dias_sugerido": 30,
     "pasos": [
       {
         "numero": 1,
-        "titulo": "Acceder a la sede electrónica icpplus",
-        "descripcion": "Entra en el enlace oficial de la Sede Administraciones Públicas. Es el único sitio web legal y oficial del Estado."
+        "titulo": "Entrar en la sede oficial icpplus",
+        "descripcion": "Accede únicamente a icp.administracionelectronica.gob.es/icpplus/index.html, único portal oficial del Estado."
       },
       {
         "numero": 2,
-        "titulo": "Seleccionar tu provincia y trámite",
-        "descripcion": "Elige la provincia donde resides. En el desplegable de trámites de la Policía, selecciona por ejemplo: 'POLICIA - TOMA DE HUELLA (EXPEDICIÓN DE TARJETA)'."
+        "titulo": "Elegir provincia y trámite policial",
+        "descripcion": "Selecciona tu provincia y, en el desplegable de Policía, elige por ejemplo: «POLICIA - TOMA DE HUELLA (EXPEDICIÓN DE TARJETA)»."
       },
       {
         "numero": 3,
-        "titulo": "Introducir tus datos personales exactos",
-        "descripcion": "Escribe tu NIE o Pasaporte, nombre y apellidos exactamente como figuran en tu documento oficial, fecha de nacimiento y país de nacionalidad."
+        "titulo": "Introducir tus datos exactos",
+        "descripcion": "Escribe tu NIE o pasaporte, nombre, apellidos, fecha de nacimiento y nacionalidad tal como figuran en el documento."
       },
       {
         "numero": 4,
-        "titulo": "Seleccionar fecha y confirmar por SMS",
-        "descripcion": "Elige entre los días y horas disponibles. El sistema te enviará un código de verificación por SMS al teléfono que debes introducir para confirmar."
+        "titulo": "Confirmar fecha por SMS",
+        "descripcion": "Escoge día y hora disponibles e introduce el código SMS recibido en tu teléfono para confirmar la reserva."
       },
       {
         "numero": 5,
-        "titulo": "Guardar e imprimir el resguardo justificativo",
-        "descripcion": "Descarga el justificante con el número de cita y la dirección de la oficina a la que deberás acudir el día asignado."
+        "titulo": "Imprimir o guardar el resguardo",
+        "descripcion": "Conserva el justificante con el código de cita y la dirección exacta de la comisaría."
       }
     ],
     "documentos": [
-      "Pasaporte original en vigor y copia completa de todas sus hojas.",
-      "Para toma de huellas (TIE): Resolución favorable de concesión de autorización de residencia o estancia.",
-      "1 fotografía reciente tipo carnet (fondo blanco, de frente, sin prendas que cubran el rostro).",
-      "Justificante de pago de la tasa oficial modelo 790 código 012 abonada en el banco.",
-      "Volante de empadronamiento actualizado si has cambiado de domicilio respecto a la solicitud inicial (<3 meses)."
+      "Pasaporte original en vigor y copia completa de sus hojas.",
+      "Resolución favorable de concesión de residencia o estancia (para toma de huellas TIE).",
+      "1 fotografía reciente tamaño carnet (fondo blanco, de frente).",
+      "Justificante bancario de pago del modelo 790 código 012 (tasa exacta según trámite).",
+      "Volante de empadronamiento (<3 meses) si cambiaste de domicilio."
     ],
     "consejos": [
-      "AVISO DE SEGURIDAD: La venta de citas previas es ilegal. El Ministerio y la Policía Nacional nunca cobran por dar una cita.",
-      "Si no hay citas disponibles, las provincias suelen habilitar nuevos cupos en horarios matinales específicos (habitualmente los viernes o a primera hora de la mañana).",
-      "Asegúrate de llevar el resguardo de la cita impreso o en el móvil el día de la cita policial."
+      "AVISO: La reventa de citas previas es ilegal. Ni la Policía ni el Ministerio cobran jamás por dar cita.",
+      "En provincias con alta demanda, los cupos suelen liberarse a primera hora de la mañana o los viernes.",
+      "No confundas el modelo 790-012 (tarjeta física/NIE en Policía) con el 790-052 (autorización de residencia en Oficina de Extranjería)."
     ],
     "palabras_clave": [
-      "cita extranjeria", "cita nie", "huellas tie", "toma huellas", "tarjeta residencia",
-      "papeles extranjeria", "icpplus", "renovar tie", "recogida nie", "policia extranjeria", "cita gratis"
+      "cita extranjeria",
+      "cita nie",
+      "huellas tie",
+      "toma huellas",
+      "tarjeta residencia",
+      "papeles extranjeria",
+      "icpplus",
+      "renovar tie",
+      "recogida nie",
+      "policia extranjeria",
+      "cita gratis"
     ]
   },
   {
@@ -331,52 +413,67 @@
     "titulo": "Solicitar prestación por desempleo (Paro o subsidio SEPE)",
     "categoria": "Trabajo y Seguridad Social",
     "icono": "briefcase",
-    "resumen": "Cómo solicitar el paro contributivo o el subsidio por desempleo tras finalizar tu contrato o sufrir un despido.",
+    "organismo": "Servicio Público de Empleo Estatal (SEPE)",
+    "normativa": "LGSS y Real Decreto-ley 2/2024",
+    "resumen": "Cómo solicitar el paro contributivo o el subsidio por desempleo tras un despido o fin de contrato sin perder días.",
     "coste": "100% gratuito.",
-    "plazo": "15 días hábiles obligatorios a contar desde el día siguiente a la situación legal de desempleo o al fin de las vacaciones retribuidas pendientes.",
-    "donde": "En la Sede Electrónica del SEPE (con Cl@ve, DNIe o certificado) o presencialmente en tu oficina del SEPE con cita previa.",
-    "fuente_oficial": "Servicio Público de Empleo Estatal (SEPE) / Ley General de la Seguridad Social",
-    "fecha_verificacion": "Febrero 2025 (Conforme al Real Decreto-ley 2/2024 de modernización del subsidio de desempleo)",
+    "plazo": "15 días hábiles obligatorios desde el día siguiente al desempleo o al fin de las vacaciones pagadas en el finiquito.",
+    "donde": "Sede Electrónica del SEPE (Cl@ve, DNIe o certificado) o cita previa presencial.",
+    "fuente_oficial": "Servicio Público de Empleo Estatal (SEPE) — RDL 2/2024",
+    "fecha_verificacion": "Diciembre 2026 (RDL 2/2024 y LGSS)",
     "enlace_oficial": "https://sede.sepe.gob.es/",
     "enlace_texto": "Sede Electrónica del SEPE",
     "plantilla_carta": null,
+    "calc_preset": "desempleo",
+    "plazo_dias_sugerido": 15,
     "pasos": [
       {
         "numero": 1,
-        "titulo": "Inscribirte como demandante de empleo (DARDE)",
-        "descripcion": "Antes de acudir al SEPE, debes apuntarte obligatoriamente al paro en el servicio de empleo de tu comunidad autónoma y obtener la tarjeta del paro (DARDE)."
+        "titulo": "Apuntarte como demandante de empleo (DARDE)",
+        "descripcion": "Inscríbete en el servicio de empleo de tu comunidad autónoma antes de pedir la prestación y guarda la tarjeta DARDE."
       },
       {
         "numero": 2,
-        "titulo": "Verificar el Certificado de Empresa",
-        "descripcion": "Tu antigua empresa tiene la obligación legal de enviar tu certificado de empresa al SEPE telemáticamente. Puedes comprobar en la sede electrónica si ya lo han cargado."
+        "titulo": "Comprobar el Certificado de Empresa",
+        "descripcion": "Tu empresa debe remitirlo telemáticamente al SEPE. Verifica en la sede electrónica si ya consta cargado."
       },
       {
         "numero": 3,
-        "titulo": "Presentar la solicitud dentro de los 15 días hábiles",
-        "descripcion": "Haz la solicitud por la sede electrónica con Cl@ve o pide cita previa en el SEPE dentro del plazo estricto de 15 días laborables para no perder días de cobro."
+        "titulo": "Presentar la solicitud en 15 días hábiles",
+        "descripcion": "Solicita online o con cita previa en el SEPE dentro del plazo perentorio de 15 días hábiles (sin sábados, domingos ni festivos)."
       },
       {
         "numero": 4,
-        "titulo": "Cobro mensual de la prestación",
-        "descripcion": "Una vez aprobada, el SEPE abona la prestación en tu cuenta corriente bancaria habitualmente a partir del día 10 de cada mes natural."
+        "titulo": "Seguimiento y abono mensual",
+        "descripcion": "Una vez aprobada, el SEPE ingresa la prestación mensualmente en tu cuenta (normalmente a partir del día 10)."
       }
     ],
     "documentos": [
-      "Documento de identidad en vigor (DNI, NIE o pasaporte).",
-      "Tarjeta de demanda de empleo activa emitida por tu comunidad autónoma (DARDE).",
-      "Número de cuenta bancaria (IBAN) en la que seas titular obligatorio.",
-      "Libro de Familia o partidas de nacimiento si solicitas reconocimiento de hijos a cargo.",
-      "Si la empresa no envió el certificado telemático: Certificado de empresa en papel firmado y sellado."
+      "DNI, NIE o pasaporte en vigor.",
+      "Tarjeta DARDE activa de tu comunidad autónoma.",
+      "Número de cuenta bancaria (IBAN) del que seas titular.",
+      "Libro de Familia o certificados si declaras hijos a cargo.",
+      "Certificado de empresa en papel solo si no fue enviado telemáticamente."
     ],
     "consejos": [
-      "¡Ojo con los plazos! Los 15 días hábiles no incluyen sábados, domingos ni festivos.",
-      "Si te correspondían vacaciones no disfrutadas que te pagaron en el finiquito, el plazo de 15 días empieza a contar al día siguiente de que terminen esas vacaciones.",
-      "Para tener derecho a la prestación contributiva (el paro) necesitas tener cotizados al menos 360 días en los últimos 6 años."
+      "Los 15 días hábiles excluyen sábados, domingos y festivos nacionales, autonómicos y locales.",
+      "Si el finiquito incluye vacaciones no disfrutadas, el plazo empieza al terminar esos días.",
+      "Para la prestación contributiva se exigen al menos 360 días cotizados en los últimos 6 años."
     ],
     "palabras_clave": [
-      "paro", "cobrar el paro", "desempleo", "sepe", "inem", "subsidio", "despido",
-      "finiquito", "darde", "15 dias paro", "prestacion", "cotizaciones", "seguridad social"
+      "paro",
+      "cobrar el paro",
+      "desempleo",
+      "sepe",
+      "inem",
+      "subsidio",
+      "despido",
+      "finiquito",
+      "darde",
+      "15 dias paro",
+      "prestacion",
+      "cotizaciones",
+      "seguridad social"
     ]
   },
   {
@@ -384,51 +481,325 @@
     "titulo": "Cancelar un contrato de gimnasio o suscripción deportiva",
     "categoria": "Consumo y Suministros",
     "icono": "activity",
-    "resumen": "Date de baja de tu gimnasio cumpliendo el preaviso para evitar que te sigan cobrando cuotas de forma automática.",
-    "coste": "Gratuito. No es legal cobrar indemnizaciones abusivas por cancelar si avisas con el plazo previsto.",
-    "plazo": "Preaviso estipulado en tu contrato (habitualmente entre 15 y 30 días antes del inicio del siguiente ciclo mensual de cobro).",
-    "donde": "Presencialmente en la recepción del centro pidiendo copia firmada y sellada, o por escrito fehaciente (email certificado o burofax).",
-    "fuente_oficial": "Real Decreto Legislativo 1/2007 (TRLGDCU) arts. 62 y 86 sobre cláusulas abusivas",
-    "fecha_verificacion": "Enero 2025 (Artículos 62 y 86 del TRLGDCU)",
-    "enlace_oficial": "https://www.consumo.gob.es/",
-    "enlace_texto": "Portal de Consumo del Gobierno de España",
+    "organismo": "Reclamación previa / OMIC Municipal",
+    "normativa": "TRLGDCU arts. 62 y 86 (cláusulas abusivas)",
+    "resumen": "Date de baja de tu gimnasio cumpliendo el preaviso para frenar renovaciones automáticas y cobros indebidos.",
+    "coste": "Gratuito. Es ilegal cobrar penalizaciones abusivas si notificas dentro del plazo pactado.",
+    "plazo": "Preaviso indicado en contrato (habitualmente 15 a 30 días antes del siguiente cobro mensual).",
+    "donde": "Recepción del centro con dos copias firmadas y selladas, o por escrito fehaciente (email certificado o burofax).",
+    "fuente_oficial": "Real Decreto Legislativo 1/2007 (TRLGDCU) arts. 62 y 86",
+    "fecha_verificacion": "Diciembre 2026 (TRLGDCU arts. 62 y 86)",
+    "enlace_oficial": "https://dsca.sede.gob.es/",
+    "enlace_texto": "Sede de Consumo (Gobierno de España)",
     "plantilla_carta": "reclamacion_empresa",
+    "calc_preset": "consumo",
+    "plazo_dias_sugerido": 15,
     "pasos": [
       {
         "numero": 1,
-        "titulo": "Localizar las condiciones de contratación",
-        "descripcion": "Revisa el contrato o la app del gimnasio para comprobar con cuántos días de preaviso debes solicitar la no renovación de la cuota (lo habitual son 15 o 30 días)."
+        "titulo": "Comprobar el plazo de preaviso",
+        "descripcion": "Revisa tu contrato o la aplicación del gimnasio para confirmar cuántos días antes del próximo cargo debes avisar."
       },
       {
         "numero": 2,
-        "titulo": "Generar la carta de baja formal",
-        "descripcion": "Utiliza nuestro generador de cartas para emitir el escrito formal de baja y revocación de la orden de domiciliación bancaria."
+        "titulo": "Redactar la carta formal de baja",
+        "descripcion": "Genera el escrito formal con tus datos, número de socio y revocación de la autorización de domiciliación bancaria."
       },
       {
         "numero": 3,
-        "titulo": "Entregar y exigir resguardo sellado",
-        "descripcion": "Lleva dos copias de la carta a la recepción del gimnasio: una se la quedan ellos y la otra te la firman y sellan con la fecha del día. Si es un gimnasio online, envíala por correo con acuse."
+        "titulo": "Entregar por duplicado y exigir sello",
+        "descripcion": "Entrega dos copias en recepción: quédate con una sellada y fechada. Si es gimnasio online, usa correo con acuse o burofax."
       },
       {
         "numero": 4,
-        "titulo": "Devolución bancaria si cobran indebidamente",
-        "descripcion": "Si tras cumplir el preaviso te pasan un nuevo cargo al banco, puedes ordenar a tu banco la devolución inmediata del recibo presentando tu justificante sellado de baja."
+        "titulo": "Controlar el banco tras la baja",
+        "descripcion": "Si pasan un recibo tras cumplir el preaviso, ordénale al banco la devolución presentando tu copia sellada de baja."
       }
     ],
     "documentos": [
-      "Documento de identidad (DNI o NIE) del titular de la suscripción.",
-      "Número de socio o número de contrato del centro deportivo.",
-      "Carta formal de baja y revocación de cobros bancarios generada en HagaClic.",
-      "Copia sellada con fecha de recepción por el personal del gimnasio."
+      "DNI o NIE del titular de la suscripción.",
+      "Número de socio o referencia del contrato.",
+      "Carta formal de baja y revocación de cobros generada en HagaClic.",
+      "Copia firmada y sellada con fecha de recepción."
     ],
     "consejos": [
-      "Nunca te limites a 'devolver el recibo' en el banco sin haber pedido antes la baja por escrito: el gimnasio podría reclamarte la deuda e incluirte en ficheros de impagos.",
-      "Las cláusulas de permanencia anual con renovación automática sin preaviso son nulas de pleno derecho según la jurisprudencia de consumo.",
-      "Guarda la copia sellada al menos durante 1 año como resguardo ante posibles reclamaciones de empresas de cobro."
+      "No devuelvas recibos sin haber solicitado antes la baja por escrito: podrían reclamarte deuda.",
+      "Las prórrogas anuales automáticas sin aviso previo pueden resultar abusivas según el TRLGDCU.",
+      "Conserva la copia sellada al menos 12 meses."
     ],
     "palabras_clave": [
-      "baja gimnasio", "cancelar gimnasio", "gym", "cuota gimnasio", "renovacion automatica",
-      "devolver recibo gimnasio", "subscripcion fitness", "permanencia gym", "clausulas abusivas"
+      "baja gimnasio",
+      "cancelar gimnasio",
+      "gym",
+      "cuota gimnasio",
+      "renovacion automatica",
+      "devolver recibo gimnasio",
+      "subscripcion fitness",
+      "permanencia gym",
+      "clausulas abusivas"
+    ]
+  },
+  {
+    "id": "transferencia-vehiculo-dgt",
+    "titulo": "Transferencia de vehículo de segunda mano (DGT)",
+    "categoria": "Tráfico y Vehículos",
+    "icono": "car",
+    "organismo": "Dirección General de Tráfico (DGT) y Hacienda Autonómica",
+    "normativa": "Reglamento General de Vehículos — Tasa 1.5 (55,70 €)",
+    "resumen": "Cambia la titularidad de un coche o moto comprada entre particulares paso a paso, pagando el ITP y la tasa exacta en la DGT.",
+    "coste": "Tasa DGT 1.5: 55,70 € (turismos/motos) · Ciclomotor (Tasa 1.2): 27,85 € · Informe vehículo: 8,67 € + Impuesto ITP autonómico.",
+    "plazo": "30 días naturales desde la firma del contrato de compraventa para solicitar el cambio de titularidad.",
+    "donde": "Sede Electrónica de la DGT (con Cl@ve/Certificado) o Jefatura Provincial de Tráfico con cita previa.",
+    "fuente_oficial": "Dirección General de Tráfico (sede.dgt.gob.es)",
+    "fecha_verificacion": "Diciembre 2026 (Tasas oficiales DGT 1.5, 1.2 y 4.1)",
+    "enlace_oficial": "https://sede.dgt.gob.es/",
+    "enlace_texto": "Sede Electrónica de la DGT",
+    "plantilla_carta": "instancia_general",
+    "calc_preset": "dgt_transfer",
+    "plazo_dias_sugerido": 30,
+    "pasos": [
+      {
+        "numero": 1,
+        "titulo": "Verificar cargas con un Informe de Vehículo",
+        "descripcion": "Antes de pagar, descarga un informe completo en sede.dgt.gob.es (tasa 8,67 €) para confirmar que no tiene embargos, precintos ni reserva de dominio."
+      },
+      {
+        "numero": 2,
+        "titulo": "Firmar contrato de compraventa por duplicado",
+        "descripcion": "Incluye DNI de ambas partes, matrícula, bastidor, precio, fecha y hora exacta de entrega (clave para futuras multas)."
+      },
+      {
+        "numero": 3,
+        "titulo": "Liquidar el ITP (modelo 620 / 621)",
+        "descripcion": "Paga el Impuesto de Transmisiones Patrimoniales en la hacienda de la comunidad autónoma del comprador y guarda el código CET."
+      },
+      {
+        "numero": 4,
+        "titulo": "Presentar la transferencia y pagar la Tasa 1.5",
+        "descripcion": "Tramita el cambio en la Sede Electrónica de la DGT o en Jefatura pagando la Tasa 1.5 (55,70 €; ciclomotores Tasa 1.2: 27,85 €)."
+      }
+    ],
+    "documentos": [
+      "Contrato de compraventa firmado con fecha y hora de entrega.",
+      "DNI/NIE en vigor de comprador y vendedor.",
+      "Permiso de circulación original y tarjeta ITV al día.",
+      "Justificante de pago del ITP autonómico (modelo 620/621 o CET).",
+      "Justificante de abono de la tasa DGT 1.5 (55,70 €) o 1.2 (27,85 €)."
+    ],
+    "consejos": [
+      "No confundas tasas: la transferencia es la Tasa 1.5 (55,70 €). La Tasa 4.1 (8,67 €) es la notificación de venta por parte del vendedor.",
+      "Si vendes el coche y pasan 30 días sin que el comprador transfiera, presenta tú la notificación de venta (Tasa 4.1) para librarte de multas y del IVTM."
+    ],
+    "palabras_clave": [
+      "transferencia coche",
+      "transferir coche",
+      "comprar coche usado",
+      "vender coche",
+      "dgt",
+      "tasa 1.5",
+      "cambio titularidad vehiculo",
+      "modelo 620",
+      "itp coche",
+      "moto segunda mano",
+      "notificacion venta"
+    ]
+  },
+  {
+    "id": "herencia-sucesiones",
+    "titulo": "Trámites tras un fallecimiento y gestión de herencia",
+    "categoria": "Hacienda y Herencias",
+    "icono": "scroll",
+    "organismo": "Registro Civil, Ministerio de Justicia, Notaría y Hacienda Autonómica",
+    "normativa": "Ley 29/1987 (ISD) y Código Civil",
+    "resumen": "Orden exacto de gestiones tras la muerte de un familiar: defunción, últimas voluntades, testamento y liquidación fiscal.",
+    "coste": "Defunción gratuita. Últimas Voluntades / Seguros: 3,86 € c/u (modelo 790-006). Notaría e Impuesto de Sucesiones según masa hereditaria y CC.AA.",
+    "plazo": "6 meses naturales desde el fallecimiento para liquidar el Impuesto de Sucesiones (prórroga de 6 meses si se pide en los primeros 5 meses).",
+    "donde": "Registro Civil, Sede del Ministerio de Justicia, Notaría y Consejería de Hacienda de la comunidad autónoma.",
+    "fuente_oficial": "Ministerio de Justicia (sede.mjusticia.gob.es)",
+    "fecha_verificacion": "Diciembre 2026 (Ley 29/1987 y modelo 790-006)",
+    "enlace_oficial": "https://sede.mjusticia.gob.es/",
+    "enlace_texto": "Sede Electrónica del Ministerio de Justicia",
+    "plantilla_carta": "instancia_general",
+    "calc_preset": "sucesiones",
+    "plazo_dias_sugerido": 180,
+    "pasos": [
+      {
+        "numero": 1,
+        "titulo": "Obtener Certificado Literal de Defunción",
+        "descripcion": "Se inscribe en el Registro Civil del municipio (normalmente a través de la funeraria). Pide varias copias literales gratuitas."
+      },
+      {
+        "numero": 2,
+        "titulo": "Pedir Últimas Voluntades y Seguros de Vida",
+        "descripcion": "Tras 15 días hábiles desde el fallecimiento, solicita en el Ministerio de Justicia ambos certificados con la tasa modelo 790-006 (3,86 € cada uno)."
+      },
+      {
+        "numero": 3,
+        "titulo": "Copia de testamento o declaración de herederos",
+        "descripcion": "Si existe testamento, pide copia autorizada al notario correspondiente. Sin testamento, tramita Acta de Declaración de Herederos abintestato en notaría."
+      },
+      {
+        "numero": 4,
+        "titulo": "Inventario y escritura de adjudicación",
+        "descripcion": "Recopila certificados bancarios de saldo a fecha de fallecimiento, escrituras de inmuebles y vehículos, y firma la aceptación de herencia."
+      },
+      {
+        "numero": 5,
+        "titulo": "Liquidar Sucesiones (650) y plusvalía",
+        "descripcion": "Autoliquida el Impuesto de Sucesiones en la comunidad autónoma (plazo 6 meses) y la plusvalía municipal si hay inmuebles urbanos."
+      }
+    ],
+    "documentos": [
+      "Certificado Literal de Defunción del Registro Civil.",
+      "Certificado de Actos de Última Voluntad (tasa 790-006).",
+      "Certificado de Contratos de Seguros con cobertura de fallecimiento (tasa 790-006).",
+      "Copia autorizada del testamento o acta notarial de herederos.",
+      "DNI/NIE del causante y de todos los herederos.",
+      "Certificados bancarios a fecha de fallecimiento y notas simples de inmuebles."
+    ],
+    "consejos": [
+      "Si no llegas a tiempo para el plazo de 6 meses, solicita prórroga por escrito durante los primeros 5 meses para evitar recargos.",
+      "Aunque las cuentas queden bloqueadas, el banco debe permitir atender gastos de sepelio y suministros básicos domiciliados."
+    ],
+    "palabras_clave": [
+      "herencia",
+      "sucesiones",
+      "fallecimiento",
+      "defuncion",
+      "ultimas voluntades",
+      "testamento",
+      "familiar fallecido",
+      "impuesto sucesiones",
+      "modelo 650",
+      "modelo 790 006",
+      "plusvalia municipal",
+      "herederos"
+    ]
+  },
+  {
+    "id": "declaracion-renta-irpf",
+    "titulo": "Declaración de la Renta (IRPF / Renta WEB)",
+    "categoria": "Hacienda y Herencias",
+    "icono": "receipt",
+    "organismo": "Agencia Estatal de Administración Tributaria (AEAT)",
+    "normativa": "Ley 35/2006 del IRPF",
+    "resumen": "Cuándo estás obligado a declarar, cómo revisar tu borrador en Renta WEB y qué deducciones autonómicas no debes pasar por alto.",
+    "coste": "Gratuito (incluyendo cita telefónica o presencial asistida por la AEAT).",
+    "plazo": "Campaña anual habitual: desde principios de abril hasta el 30 de junio.",
+    "donde": "Sede Electrónica de la AEAT (Renta WEB) con Cl@ve, certificado digital o número de referencia.",
+    "fuente_oficial": "Agencia Tributaria (sede.agenciatributaria.gob.es)",
+    "fecha_verificacion": "Diciembre 2026 (Umbrales 22.000 € / 15.876 € IRPF)",
+    "enlace_oficial": "https://sede.agenciatributaria.gob.es/Sede/Renta.html",
+    "enlace_texto": "Campaña Renta WEB — Agencia Tributaria",
+    "plantilla_carta": "instancia_general",
+    "calc_preset": null,
+    "plazo_dias_sugerido": 60,
+    "pasos": [
+      {
+        "numero": 1,
+        "titulo": "Comprobar si estás obligado a declarar",
+        "descripcion": "Un solo pagador: límite general de 22.000 € brutos/año. Con 2 o más pagadores (si del 2.º y siguientes superas 1.500 €): 15.876 € brutos/año. Autónomos y beneficiarios de IMV declaran siempre."
+      },
+      {
+        "numero": 2,
+        "titulo": "Acceder a Renta WEB",
+        "descripcion": "Identifícate con Cl@ve, certificado digital o número de referencia obtenido con la casilla 505 de la renta anterior."
+      },
+      {
+        "numero": 3,
+        "titulo": "Revisar borrador y deducciones autonómicas",
+        "descripcion": "Comprueba alquiler (NIF del casero y referencia catastral), maternidad, familia numerosa, donaciones y deducciones de tu CC.AA. que rara vez se cargan solas."
+      },
+      {
+        "numero": 4,
+        "titulo": "Presentar y descargar el CSV",
+        "descripcion": "Verifica el IBAN si sale a devolver o elige fraccionamiento (60%/40%) si sale a pagar. Guarda el justificante con Código Seguro de Verificación."
+      }
+    ],
+    "documentos": [
+      "DNI/NIE y Cl@ve, certificado digital o número de referencia fiscal.",
+      "IBAN bancario actualizado.",
+      "Contratos de alquiler, referencia catastral y NIF del arrendador si procede.",
+      "Certificados de retenciones, hipoteca anterior a 2013, donaciones o sindicatos."
+    ],
+    "consejos": [
+      "No confirmes el borrador sin revisar deducciones autonómicas: podrías perder cientos de euros.",
+      "Si el segundo pagador (por ejemplo SEPE) no supera los 1.500 € anuales, sigues aplicando el límite general de 22.000 €."
+    ],
+    "palabras_clave": [
+      "declaracion renta",
+      "renta",
+      "irpf",
+      "hacienda",
+      "aeat",
+      "borrador renta",
+      "renta web",
+      "dos pagadores",
+      "casilla 505",
+      "deduccion alquiler",
+      "devolver hacienda",
+      "obligado declarar"
+    ]
+  },
+  {
+    "id": "vida-laboral-tgss",
+    "titulo": "Descargar el Informe de Vida Laboral al instante",
+    "categoria": "Trabajo y Seguridad Social",
+    "icono": "clock",
+    "organismo": "Tesorería General de la Seguridad Social (TGSS — Import@ss)",
+    "normativa": "Portal oficial Import@ss de la Seguridad Social",
+    "resumen": "Obtén tu informe oficial de cotizaciones en PDF en menos de 2 minutos directamente por SMS, sin intermediarios ni pagos.",
+    "coste": "100% gratuito.",
+    "plazo": "Inmediato (descarga instantánea 24 horas al día, 365 días al año).",
+    "donde": "Portal oficial Import@ss de la Tesorería General de la Seguridad Social.",
+    "fuente_oficial": "Seguridad Social — Portal Import@ss",
+    "fecha_verificacion": "Diciembre 2026 (Portal oficial Import@ss TGSS)",
+    "enlace_oficial": "https://portal.seg-social.gob.es/wps/portal/importass/importass",
+    "enlace_texto": "Portal Import@ss (Seguridad Social)",
+    "plantilla_carta": null,
+    "calc_preset": null,
+    "plazo_dias_sugerido": 5,
+    "pasos": [
+      {
+        "numero": 1,
+        "titulo": "Acceder a Import@ss",
+        "descripcion": "Entra en el portal oficial Import@ss de la Seguridad Social y pulsa «Consultar tu vida laboral»."
+      },
+      {
+        "numero": 2,
+        "titulo": "Elegir identificación vía SMS o Cl@ve",
+        "descripcion": "Si tu móvil figura en la Seguridad Social, selecciona «Vía SMS». También puedes entrar con Cl@ve o certificado digital."
+      },
+      {
+        "numero": 3,
+        "titulo": "Introducir tus datos y código SMS",
+        "descripcion": "Rellena DNI/NIE, fecha de nacimiento y teléfono. Introduce el código temporal de seguridad recibido."
+      },
+      {
+        "numero": 4,
+        "titulo": "Descargar tu PDF oficial con CSV",
+        "descripcion": "Guarda el documento PDF firmado electrónicamente con Código Seguro de Verificación (CSV), válido ante cualquier empresa o banco."
+      }
+    ],
+    "documentos": [
+      "DNI o NIE en vigor.",
+      "Número de teléfono móvil registrado en la Seguridad Social (o Cl@ve / Certificado digital)."
+    ],
+    "consejos": [
+      "Jamás pagues a páginas intermediarias que cobran por pedir la vida laboral: en Import@ss es gratis e instantánea.",
+      "Si tu móvil no está actualizado, puedes solicitar el envío por correo postal a tu domicilio fiscal."
+    ],
+    "palabras_clave": [
+      "vida laboral",
+      "informe vida laboral",
+      "descargar vida laboral",
+      "importass",
+      "tgss",
+      "dias cotizados",
+      "anos cotizados",
+      "seguridad social",
+      "informe cotizacion",
+      "naf"
     ]
   }
 ]

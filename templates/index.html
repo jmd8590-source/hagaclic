@@ -3,80 +3,98 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>HagaClic - Asistente de Trámites Administrativos de España</title>
-  <meta name="description" content="Guías paso a paso sencillas, documentos necesarios, plazos legales y generador de cartas oficiales en PDF para trámites en España.">
+  <meta name="color-scheme" content="light dark">
+  <script nonce="{{ csp_nonce }}">try{var s=localStorage.getItem("color-scheme");if(s==="dark"||s==="light"){document.querySelector('meta[name="color-scheme"]').content=s;}}catch(e){}</script>
+  <title>HagaClic — Asistente de Trámites Administrativos de España</title>
+  <meta name="description" content="Guías paso a paso en lenguaje claro, checklist interactivo de documentos, calculadora de plazos legales, asistente ciudadano y generador de cartas oficiales en PDF para España.">
+  <meta name="theme-color" content="#F6F2EA">
+  <meta property="og:title" content="HagaClic — Trámites claros en España">
+  <meta property="og:description" content="Guías oficiales verificadas, plazos legales, asistente ciudadano y escritos formales en PDF sin registros ni publicidad.">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2313222E'/%3E%3Cpath d='M9 8h10l5 5v11H9z' fill='none' stroke='%23F6F2EA' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M13 17l2.5 2.5L21 14' fill='none' stroke='%23C44225' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..500&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   {% if inline_css %}
   <style>{{ inline_css | safe }}</style>
   {% else %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=3.0">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
   {% endif %}
 </head>
 <body>
+  <a class="skip-link" href="#mainContent">Saltar al contenido principal</a>
+  <div class="paper-grain" aria-hidden="true"></div>
 
-  <!-- Barra Superior de Accesibilidad y Aviso -->
-  <header class="header-top">
-    <div class="header-top-content">
-      <div class="header-top-brand">
-        <span class="es-badge">ESPAÑA</span>
-        <span class="header-top-tagline">Asistente ciudadano oficial y accesible para gestiones y papeleos</span>
+  <!-- Franja superior de utilidad y accesibilidad -->
+  <header class="utility-bar">
+    <div class="utility-inner">
+      <div class="utility-meta">
+        <span class="seal-tag">ES · GUÍA CIUDADANA</span>
+        <span class="utility-tagline">Orientación gratuita y verificada · Sin registro ni publicidad</span>
       </div>
-      <div class="accessibility-controls">
-        <button id="btnToggleFont" class="btn-access" title="Aumentar o reducir tamaño del texto">
-          <span style="font-size: 1rem; font-weight: 800;">A+</span>
-          <span class="btn-access-text">Letra Grande</span>
+      <div class="access-controls" role="group" aria-label="Comunidad Autónoma y controles de lectura">
+        <select id="globalCcaaSelect" class="util-select" aria-label="Comunidad Autónoma para festivos, enlaces e impuestos" title="Selecciona tu Comunidad Autónoma">
+          <option value="">España (general)</option>
+        </select>
+        <button type="button" id="btnToggleFont" class="util-btn" aria-pressed="false" title="Aumentar o restablecer el tamaño del texto">
+          <span class="util-btn-glyph" aria-hidden="true">A+</span>
+          <span class="util-btn-label">Letra grande</span>
         </button>
-        <button id="btnToggleContrast" class="btn-access" title="Activar modo de alto contraste para facilitar la lectura">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 18a8 8 0 0 1 0-16z"/></svg>
-          <span class="btn-access-text">Alto Contraste</span>
+        <button type="button" id="btnToggleContrast" class="util-btn" aria-pressed="false" title="Activar o desactivar alto contraste">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg>
+          <span class="util-btn-label">Alto contraste</span>
         </button>
-        <button id="btnToggleDark" class="btn-access" title="Alternar modo oscuro/claro">
-          <span id="darkModeIcon" style="font-size: 1rem;">🌙</span>
-          <span id="darkModeLabel" class="btn-access-text">Modo Oscuro</span>
+        <button type="button" id="btnToggleDark" class="util-btn" aria-label="Cambiar tema claro u oscuro" title="Cambiar entre tema claro y oscuro">
+          <svg class="icon-moon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg class="icon-sun" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <span class="util-btn-label theme-label-dark">Oscuro</span>
+          <span class="util-btn-label theme-label-light">Claro</span>
         </button>
       </div>
     </div>
   </header>
 
-  <!-- Barra de Navegación Principal -->
-  <nav class="navbar">
-    <div class="navbar-container">
-      <a href="#" class="brand-link" onclick="switchView('catalog'); return false;">
-        <div class="logo-badge">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-            <polyline points="14 2 14 8 20 8"></polyline>
-            <path d="M9 15l2 2 4-4"></path>
+  <!-- Navegación principal -->
+  <nav class="site-nav" aria-label="Navegación principal">
+    <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+    <div class="nav-inner">
+      <a href="#inicio" id="btnBrandHome" class="brand" aria-label="HagaClic — Volver al catálogo">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 32 32" fill="none">
+            <path d="M7 5.5H19.5L25 11V26.5H7V5.5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+            <path d="M19 5.5V11.5H25" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+            <path d="M12 18.5L15 21.5L21 15" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
           </svg>
-        </div>
-        <div class="brand-text">
-          <h1>HagaClic</h1>
-          <span>Trámites claros, sin jerga ni pérdidas de tiempo</span>
-        </div>
+        </span>
+        <span class="brand-copy">
+          <span class="brand-name">HagaClic</span>
+          <span class="brand-sub">Trámites de España, sin rodeos</span>
+        </span>
       </a>
 
-      <ul class="nav-links">
+      <ul class="nav-list">
         <li>
-          <button class="nav-btn active" data-target="catalog">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
-            <span>Catálogo de Trámites</span>
+          <button type="button" class="nav-btn active" data-target="catalog" aria-current="page">
+            <span class="nav-index" aria-hidden="true">01</span>
+            <span>Catálogo</span>
           </button>
         </li>
         <li>
-          <button class="nav-btn" data-target="generator">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>
-            <span>Generador de Cartas PDF</span>
+          <button type="button" class="nav-btn" data-target="generator">
+            <span class="nav-index" aria-hidden="true">02</span>
+            <span>Cartas PDF</span>
           </button>
         </li>
         <li>
-          <button class="nav-btn" data-target="saved">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
+          <button type="button" class="nav-btn" data-target="saved">
+            <span class="nav-index" aria-hidden="true">03</span>
             <span>Mis Trámites</span>
-            <span class="badge-count" id="savedCountBadge" style="display: none;">0</span>
+            <span class="nav-count" id="savedCountBadge" hidden>0</span>
           </button>
         </li>
         <li>
-          <button class="nav-btn" data-target="calculator">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2"></rect><line x1="8" y1="6" x2="16" y2="6"></line><line x1="8" y1="10" x2="10" y2="10"></line><line x1="14" y1="10" x2="16" y2="10"></line><line x1="8" y1="14" x2="10" y2="14"></line><line x1="14" y1="14" x2="16" y2="14"></line><line x1="8" y1="18" x2="16" y2="18"></line></svg>
+          <button type="button" class="nav-btn" data-target="calculator">
+            <span class="nav-index" aria-hidden="true">04</span>
             <span>Calculadora</span>
           </button>
         </li>
@@ -84,414 +102,636 @@
     </div>
   </nav>
 
-  <!-- Sección Hero con Buscador Principal -->
-  <section class="hero-section">
-    <div class="hero-content">
-      <span class="hero-tagline">Orientación ciudadana directa</span>
-      <h2 class="hero-title">¿Qué trámite necesitas resolver hoy?</h2>
-      <p class="hero-subtitle">Escribe tu problema con tus propias palabras. Te decimos qué papeles necesitas, qué plazos tienes y te preparamos las cartas oficiales.</p>
+  <!-- Hero editorial asimétrico -->
+  <section class="hero" id="inicio">
+    <div class="hero-grid">
+      <div class="hero-lead">
+        <p class="eyebrow">
+          <span class="eyebrow-dot" aria-hidden="true"></span>
+          <span>Oficina de orientación ciudadana · Normativa revisada</span>
+        </p>
+        <h1 class="hero-title">
+          Tu papeleo en España,<br>
+          <em>claro y a la primera.</em>
+        </h1>
+        <p class="hero-subtitle">
+          Cuéntanos qué necesitas resolver con tus propias palabras. Te mostramos los pasos exactos, los documentos obligatorios, los plazos reales y preparamos tus escritos formales en PDF listos para firmar.
+        </p>
 
-      <!-- Caja de Búsqueda -->
-      <div class="search-box-wrapper">
-        <span class="search-icon-decor">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-        </span>
-        <input 
-          type="text" 
-          id="searchInput" 
-          class="search-input" 
-          placeholder="Ej: tengo que renovar el DNI, darme de baja de la luz, el casero no me da la fianza..." 
-          aria-label="Buscar trámite en lenguaje natural"
-          autocomplete="off"
-        />
-        <button id="btnSearch" class="btn-search">
-          <span>Buscar Trámite</span>
-        </button>
+        <form id="searchForm" class="search-bar" role="search" novalidate>
+          <span class="search-glyph" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7.5"/><path d="M20 20l-3.8-3.8"/></svg>
+          </span>
+          <input
+            type="search"
+            id="searchInput"
+            class="search-input"
+            placeholder="Ej.: renovar el DNI, baja de la luz, fianza del casero, herencia…"
+            aria-label="Buscar trámite en lenguaje natural"
+            autocomplete="off"
+          >
+          <button type="button" id="btnClearSearch" class="search-clear" aria-label="Limpiar búsqueda" hidden>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
+          <kbd class="search-kbd" aria-hidden="true">/</kbd>
+          <button type="submit" id="btnSearch" class="btn-primary search-submit">
+            <span>Buscar</span>
+            <svg class="arrow-shift" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+        </form>
+
+        <div class="quick-queries" aria-label="Consultas frecuentes">
+          <span class="quick-label">Consultas habituales</span>
+          <button type="button" class="query-chip" data-query="tengo que renovar el DNI">Renovar DNI</button>
+          <button type="button" class="query-chip" data-query="quiero darme de baja de la luz">Baja luz o fibra</button>
+          <button type="button" class="query-chip" data-query="el casero no me devuelve la fianza">Fianza alquiler</button>
+          <button type="button" class="query-chip" data-query="transferencia coche usado dgt">Cambiar coche DGT</button>
+          <button type="button" class="query-chip" data-query="fallecimiento herencia ultimas voluntades">Herencia</button>
+          <button type="button" class="query-chip" data-query="declaracion de la renta dos pagadores">Renta IRPF</button>
+          <button type="button" class="query-chip" data-query="cobrar el paro sepe">Paro SEPE</button>
+        </div>
       </div>
 
-      <!-- Sugerencias Clicables Frecuentes -->
-      <div class="frequent-searches">
-        <span class="frequent-label">Ejemplos habituales:</span>
-        <button class="suggestion-pill" data-query="tengo que renovar el DNI">Renovar el DNI</button>
-        <button class="suggestion-pill" data-query="quiero darme de baja de la luz">Darse de baja de luz o teléfono</button>
-        <button class="suggestion-pill" data-query="el casero no me devuelve la fianza">Reclamar fianza al casero</button>
-        <button class="suggestion-pill" data-query="reclamar compra rota ante consumo">Compra defectuosa (Consumo)</button>
-        <button class="suggestion-pill" data-query="empadronarme piso">Empadronarse</button>
-        <button class="suggestion-pill" data-query="cita nie huellas">Cita Extranjería (NIE / TIE)</button>
-        <button class="suggestion-pill" data-query="cobrar el paro">Cobrar el paro (SEPE)</button>
-        <button class="suggestion-pill" data-query="cancelar gimnasio">Cancelar cuota de gimnasio</button>
-      </div>
+      <!-- Panel derecho: Esquemático arquitectónico interactivo (Mesa de Trámites) -->
+      <aside class="hero-dossier" aria-label="Accesos rápidos de HagaClic">
+        <div class="dossier-header">
+          <span class="dossier-code">EXP. HGC-ES / 2026</span>
+          <span class="dossier-status">
+            <span class="status-pulse" aria-hidden="true"></span>
+            100% operativo offline
+          </span>
+        </div>
+
+        <svg class="dossier-schematic" id="heroDossierSvg" viewBox="0 0 360 156" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <g stroke="currentColor" stroke-opacity="0.14" stroke-width="1">
+            <path d="M0 32H360M0 78H360M0 124H360"/>
+            <path d="M60 0V156M180 0V156M300 0V156" stroke-dasharray="3 4"/>
+          </g>
+          <!-- Coordenadas técnicas -->
+          <g stroke="currentColor" stroke-opacity="0.45" stroke-width="1.2">
+            <path d="M55 32H65M60 27V37"/>
+            <path d="M295 124H305M300 119V129"/>
+          </g>
+          <!-- Esquema de expediente oficial -->
+          <rect x="86" y="24" width="128" height="108" rx="4" fill="var(--bg-card)" stroke="var(--ink)" stroke-width="1.4" vector-effect="non-scaling-stroke"/>
+          <path d="M104 48H188M104 62H196M104 76H168" stroke="var(--ink)" stroke-opacity="0.4" stroke-width="1.4" stroke-linecap="round"/>
+          <path d="M104 96H148" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/>
+          <path d="M104 108H184" stroke="var(--ink)" stroke-opacity="0.22" stroke-width="1.2" stroke-linecap="round"/>
+          <!-- Línea de conexión animada -->
+          <path class="schematic-flow" d="M214 78H256" stroke="var(--accent)" stroke-width="1.8" stroke-dasharray="5 5"/>
+          <!-- Sello octogonal de verificación -->
+          <g class="schematic-seal" transform="translate(278 78)">
+            <circle r="34" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.2" stroke-dasharray="3 3"/>
+            <circle r="24" fill="var(--bg-card)" stroke="var(--ink)" stroke-width="1.5"/>
+            <path d="M-8 0.5L-2.5 6L9 -6" stroke="var(--success)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+          <!-- Etiquetas mono -->
+          <text x="16" y="20" fill="currentColor" fill-opacity="0.55" font-family="IBM Plex Mono, monospace" font-size="8.5" letter-spacing="1.2">LEY 39/2015 · LAU · TRLGDCU</text>
+          <text x="242" y="138" fill="var(--accent)" font-family="IBM Plex Mono, monospace" font-size="8" letter-spacing="1">VERIFICADO</text>
+        </svg>
+
+        <div class="dossier-stats">
+          <div class="dossier-stat">
+            <span class="stat-num" id="heroStatCount">12</span>
+            <span class="stat-lbl">Guías con checklist</span>
+          </div>
+          <div class="dossier-stat">
+            <span class="stat-num">18+</span>
+            <span class="stat-lbl">Fichas en asistente</span>
+          </div>
+          <div class="dossier-stat">
+            <span class="stat-num">4</span>
+            <span class="stat-lbl">Cartas PDF A4</span>
+          </div>
+        </div>
+
+        <div class="dossier-actions">
+          <button type="button" class="dossier-link" data-jump="generator">
+            <span>Redactar carta PDF</span>
+            <span class="dossier-arrow" aria-hidden="true">↗</span>
+          </button>
+          <button type="button" class="dossier-link" data-jump="calculator">
+            <span>Calcular plazo legal</span>
+            <span class="dossier-arrow" aria-hidden="true">↗</span>
+          </button>
+          <button type="button" class="dossier-link" data-jump="chat">
+            <span>Abrir asistente</span>
+            <span class="dossier-arrow" aria-hidden="true">↗</span>
+          </button>
+        </div>
+      </aside>
     </div>
   </section>
 
-  <!-- Banner Informativo Legal Visible -->
-  <aside class="legal-banner">
-    <div class="legal-banner-content">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink: 0;"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-      <div>
-        <strong>Aviso informativo para el ciudadano:</strong> HagaClic es una herramienta orientada a facilitar la comprensión de las gestiones en España. No constituye asesoramiento profesional o jurídico formal. La normativa y las tasas oficiales deben verificarse siempre en los portales oficiales de la Administración (sede.gob.es, boe.es).
-      </div>
+  <!-- Nota legal discreta -->
+  <aside class="notice-strip" aria-label="Aviso informativo">
+    <div class="notice-inner">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+      <p>
+        <strong>Información ciudadana no vinculante.</strong> HagaClic traduce trámites y plazos al lenguaje llano, pero no sustituye asesoramiento jurídico. Confirma siempre tasas y requisitos en <a href="https://sede.gob.es" target="_blank" rel="noopener noreferrer">sede.gob.es</a> y el <a href="https://www.boe.es" target="_blank" rel="noopener noreferrer">BOE</a>.
+      </p>
     </div>
   </aside>
 
-  <!-- Contenedor Principal de la Aplicación -->
-  <main class="main-container">
+  <!-- Área principal -->
+  <main class="main-shell" id="mainContent" tabindex="-1">
 
-    <!-- 1. VISTA: CATÁLOGO DE TRÁMITES -->
-    <section id="viewCatalog">
-      <div class="catalog-header" id="catalogHeader">
+    <!-- VISTA 01: CATÁLOGO DE TRÁMITES -->
+    <section id="viewCatalog" class="view-section">
+      <div class="section-bar" id="catalogHeader">
         <div>
-          <h3 class="catalog-title">Trámites y Gestiones Frecuentes</h3>
-          <p id="catalogCount" style="color: var(--text-muted); font-size: 0.9rem;">Cargando trámites...</p>
+          <span class="section-kicker">01 · ÍNDICE DE GESTIONES</span>
+          <h2 class="section-title">Trámites frecuentes</h2>
+          <p class="section-count" id="catalogCount">Cargando catálogo…</p>
         </div>
 
-        <!-- Filtros por categoría -->
-        <div class="filter-pills">
-          <button class="filter-btn active" data-cat="todas">Todos</button>
-          <button class="filter-btn" data-cat="Documentación y Ciudadanía">Documentación</button>
-          <button class="filter-btn" data-cat="Consumo y Suministros">Consumo y Suministros</button>
-          <button class="filter-btn" data-cat="Vivienda y Alquiler">Vivienda</button>
-          <button class="filter-btn" data-cat="Trabajo y Seguridad Social">Trabajo y SEPE</button>
-          <button class="filter-btn" data-cat="Extranjería e Inmigración">Extranjería</button>
+        <div class="filter-strip" id="filterPills" role="group" aria-label="Filtrar por categoría">
+          <button type="button" class="filter-btn active" data-cat="todas" aria-pressed="true">Todos</button>
+          <button type="button" class="filter-btn" data-cat="Documentación y Ciudadanía" aria-pressed="false">Documentación</button>
+          <button type="button" class="filter-btn" data-cat="Consumo y Suministros" aria-pressed="false">Consumo</button>
+          <button type="button" class="filter-btn" data-cat="Vivienda y Alquiler" aria-pressed="false">Vivienda</button>
+          <button type="button" class="filter-btn" data-cat="Trabajo y Seguridad Social" aria-pressed="false">Trabajo y SEPE</button>
+          <button type="button" class="filter-btn" data-cat="Extranjería e Inmigración" aria-pressed="false">Extranjería</button>
+          <button type="button" class="filter-btn" data-cat="Tráfico y Vehículos" aria-pressed="false">Tráfico</button>
+          <button type="button" class="filter-btn" data-cat="Hacienda y Herencias" aria-pressed="false">Hacienda y Herencias</button>
         </div>
       </div>
 
-      <!-- Cuadrícula de tarjetas de trámites -->
       <div class="tramites-grid" id="tramitesGrid">
-        <!-- Rellenado dinámicamente por JavaScript -->
+        <!-- Renderizado dinámicamente -->
       </div>
     </section>
 
-    <!-- 2. VISTA: DETALLE DEL TRÁMITE (FICHA PASO A PASO) -->
-    <section id="viewDetail" class="tramite-detail-view">
-      <!-- Rellenado dinámicamente al hacer clic en un trámite -->
+    <!-- VISTA DETALLE -->
+    <section id="viewDetail" class="view-section detail-sheet" hidden>
+      <!-- Renderizado dinámicamente -->
     </section>
 
-    <!-- 3. VISTA: GENERADOR DE CARTAS EN PDF -->
-    <section id="viewGenerator" class="generator-section" style="display: none;">
-      <div style="margin-bottom: 2rem; border-bottom: 1px solid var(--border); padding-bottom: 1.25rem; display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem;">
+    <!-- VISTA 02: GENERADOR DE CARTAS PDF CON VISTA PREVIA EN VIVO -->
+    <section id="viewGenerator" class="view-section panel-sheet" hidden>
+      <div class="panel-head">
         <div>
-          <h2 style="font-size: 1.8rem; font-weight: 800; color: var(--primary); margin-bottom: 0.5rem;">
-            Generador de Cartas Oficiales en PDF
-          </h2>
-          <p style="color: var(--text-muted); font-size: 1rem; max-width: 750px;">
-            Cumplimenta los datos y descarga al instante un escrito formal estructurado con fundamentación legal española, listo para imprimir, firmar y presentar.
+          <span class="section-kicker">02 · REDACCIÓN LEGAL AUTOMÁTICA</span>
+          <h2 class="section-title">Generador de cartas oficiales en PDF</h2>
+          <p class="panel-lead">
+            Rellena tus datos a la izquierda y revisa al instante cómo queda tu escrito A4 en papel. Descárgalo listo para imprimir, firmar y presentar con acuse de recibo.
           </p>
         </div>
-        <button type="button" class="btn-access" onclick="fillSampleData()" style="background: var(--bg-subtle); color: var(--primary); border: 1.5px solid var(--border-strong); padding: 0.5rem 1rem; font-size: 0.9rem;">
-          📝 Rellenar con datos de ejemplo
-        </button>
+        <div class="panel-head-actions">
+          <button type="button" id="btnFillSample" class="btn-secondary">Cargar ejemplo</button>
+          <button type="button" id="btnClearForm" class="btn-ghost">Vaciar campos</button>
+          <button type="button" id="btnTogglePreview" class="btn-secondary mobile-only-btn">Ver vista previa</button>
+        </div>
       </div>
 
-      <form id="letterForm" novalidate>
-        <div class="form-grid">
-          
-          <!-- Selección de plantilla -->
-          <div class="form-group full-width">
-            <label for="templateType" class="form-label">Tipo de carta que deseas redactar:</label>
-            <select id="templateType" class="form-select" required>
-              <option value="baja_suministro">1. Baja de suministro o contrato (Luz, gas, internet, telefonía)</option>
-              <option value="reclamar_fianza">2. Solicitud de devolución de fianza al casero (Art. 36.4 LAU)</option>
-              <option value="reclamacion_empresa">3. Reclamación formal ante empresa (Producto defectuoso, gimnasio, servicio)</option>
-              <option value="instancia_general">4. Solicitud / Instancia General Administrativa (Art. 66 Ley 39/2015 - Organismos públicos)</option>
-            </select>
+      <div class="generator-layout">
+        <form id="letterForm" class="generator-form" novalidate>
+          <!-- Barra privada de Mis Datos reutilizables -->
+          <div class="profile-bar" aria-label="Perfil privado de remitente">
+            <div class="profile-bar-copy">
+              <span class="profile-bar-kicker">Mis datos (solo en este navegador)</span>
+              <span class="profile-bar-status" id="profileStatus">Sin datos guardados todavía</span>
+            </div>
+            <div class="profile-bar-actions">
+              <button type="button" id="btnFillProfile" class="btn-secondary btn-sm" disabled>Rellenar</button>
+              <button type="button" id="btnSaveProfile" class="btn-secondary btn-sm">Guardar mis datos</button>
+              <button type="button" id="btnDeleteProfile" class="btn-ghost-danger btn-sm" hidden>Borrar</button>
+            </div>
           </div>
 
-          <!-- Bloque: Datos del Solicitante -->
-          <div class="form-section-heading">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-            <span>Tus datos (Remitente / Solicitante)</span>
+          <div class="form-grid">
+            <div class="form-group full-width">
+              <label for="templateType" class="form-label">Tipo de escrito</label>
+              <select id="templateType" class="form-select" required>
+                <option value="baja_suministro">1. Baja de suministro o contrato (luz, gas, fibra, telefonía)</option>
+                <option value="reclamar_fianza">2. Requerimiento de devolución de fianza (Art. 36.4 LAU)</option>
+                <option value="reclamacion_empresa">3. Reclamación formal de consumo (producto defectuoso, gimnasio, servicio)</option>
+                <option value="instancia_general">4. Instancia General Administrativa (Art. 66 Ley 39/2015)</option>
+              </select>
+            </div>
+
+            <div class="form-divider">A · Tus datos (remitente)</div>
+
+            <div class="form-group">
+              <label for="solicitanteNombre" class="form-label">Nombre y apellidos <span class="req" aria-hidden="true">*</span></label>
+              <input type="text" id="solicitanteNombre" class="form-input" placeholder="Ej.: María García López" autocomplete="name" maxlength="140" required>
+            </div>
+
+            <div class="form-group">
+              <label for="solicitanteNif" class="form-label">DNI / NIE / Pasaporte <span class="req" aria-hidden="true">*</span></label>
+              <input type="text" id="solicitanteNif" class="form-input mono-input" placeholder="Ej.: 12345678Z" maxlength="30" required>
+              <span id="nifStatus" class="field-status" aria-live="polite"></span>
+            </div>
+
+            <div class="form-group full-width">
+              <label for="solicitanteDireccion" class="form-label">Dirección postal</label>
+              <input type="text" id="solicitanteDireccion" class="form-input" placeholder="Ej.: Calle Gran Vía 24, 3.º B, 28013 Madrid" autocomplete="street-address" maxlength="240">
+            </div>
+
+            <div class="form-group">
+              <label for="solicitanteTelefono" class="form-label">Teléfono de contacto</label>
+              <input type="tel" id="solicitanteTelefono" class="form-input" placeholder="Ej.: 612 345 678" autocomplete="tel" maxlength="40">
+            </div>
+
+            <div class="form-group">
+              <label for="solicitanteEmail" class="form-label">Correo electrónico</label>
+              <input type="email" id="solicitanteEmail" class="form-input" placeholder="Ej.: nombre@ejemplo.es" autocomplete="email" maxlength="120">
+            </div>
+
+            <div class="form-divider">B · Destinatario</div>
+
+            <div class="form-group">
+              <label for="destinatarioNombre" class="form-label">Empresa, casero u organismo <span class="req" aria-hidden="true">*</span></label>
+              <input type="text" id="destinatarioNombre" class="form-input" placeholder="Ej.: Telefónica de España S.A." maxlength="160" required>
+            </div>
+
+            <div class="form-group">
+              <label for="destinatarioCif" class="form-label">CIF / NIF (opcional)</label>
+              <input type="text" id="destinatarioCif" class="form-input mono-input" placeholder="Ej.: A28015865" maxlength="30">
+            </div>
+
+            <div class="form-group full-width">
+              <label for="destinatarioDireccion" class="form-label">Domicilio o departamento</label>
+              <input type="text" id="destinatarioDireccion" class="form-input" value="Servicio de Atención al Cliente" placeholder="Ej.: Servicio de Bajas / Distrito Centro" maxlength="240">
+            </div>
+
+            <div class="form-divider">C · Detalles del escrito</div>
+
+            <div class="form-group">
+              <label id="lblRefContrato" for="referenciaContrato" class="form-label">N.º de contrato, línea o CUPS</label>
+              <input type="text" id="referenciaContrato" class="form-input" placeholder="Referencia identificativa" maxlength="200">
+              <span id="hintRefContrato" class="form-hint">Aparece en la parte superior de tu factura.</span>
+            </div>
+
+            <div class="form-group">
+              <label id="lblFechaHecho" for="fechaHecho" class="form-label">Fecha de los hechos (opcional)</label>
+              <input type="text" id="fechaHecho" class="form-input" placeholder="Ej.: 15 de diciembre de 2026" maxlength="80">
+            </div>
+
+            <div class="form-group" id="groupCuantia" hidden>
+              <label id="lblCuantia" for="cuantia" class="form-label">Importe reclamado (€)</label>
+              <input type="text" id="cuantia" class="form-input mono-input" placeholder="Ej.: 850,00" maxlength="40">
+            </div>
+
+            <div class="form-group full-width">
+              <label for="explicacionHechos" class="form-label">Hechos y motivo</label>
+              <textarea id="explicacionHechos" class="form-textarea" rows="4" maxlength="4000" placeholder="Resume brevemente lo ocurrido y qué solicitas."></textarea>
+            </div>
+
+            <div class="form-group">
+              <label for="ciudadFirma" class="form-label">Localidad de firma <span class="req" aria-hidden="true">*</span></label>
+              <input type="text" id="ciudadFirma" class="form-input" value="Madrid" placeholder="Ej.: Sevilla, Valencia, Bilbao…" maxlength="80" required>
+            </div>
+
+            <div class="form-divider">D · Firma manuscrita (opcional)</div>
+
+            <div class="form-group full-width">
+              <div class="signature-box">
+                <div class="signature-head">
+                  <span class="form-label">Dibuja tu firma para incrustarla en el PDF</span>
+                  <button type="button" id="btnClearSignature" class="btn-ghost btn-sm">Limpiar firma</button>
+                </div>
+                <canvas id="signaturePad" class="signature-canvas" width="420" height="140" aria-label="Recuadro para dibujar tu firma manuscrita con ratón o dedo"></canvas>
+                <div class="signature-foot">
+                  <label class="sig-remember">
+                    <input type="checkbox" id="chkRememberSignature">
+                    <span>Recordar firma en este navegador</span>
+                  </label>
+                  <span class="field-status" id="signatureStatus" aria-live="polite">Sin firma añadida</span>
+                </div>
+              </div>
+            </div>
           </div>
 
-          <div class="form-group">
-            <label for="solicitanteNombre" class="form-label">Nombre y apellidos completos: *</label>
-            <input type="text" id="solicitanteNombre" class="form-input" placeholder="Ej: María García López" required>
+          <div id="generatorError" class="form-error" role="alert" hidden></div>
+
+          <div class="form-submit-row">
+            <p class="privacy-note">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <span>Tus datos no se almacenan en ningún servidor. El PDF se genera al vuelo.</span>
+            </p>
+            <button type="submit" id="btnSubmitPdf" class="btn-primary btn-lg">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></svg>
+              <span>Descargar carta en PDF</span>
+            </button>
           </div>
+        </form>
 
-          <div class="form-group">
-            <label for="solicitanteNif" class="form-label">DNI / NIE / Pasaporte: *</label>
-            <input type="text" id="solicitanteNif" class="form-input" placeholder="Ej: 12345678X" required>
+        <!-- Vista previa interactiva en papel A4 -->
+        <aside class="preview-pane" id="previewPane" aria-label="Vista previa en vivo de la carta oficial">
+          <div class="preview-chrome">
+            <span class="preview-label">Vista previa · A4</span>
+            <span class="preview-badge" id="previewModeTag">Actualización en vivo</span>
           </div>
-
-          <div class="form-group full-width">
-            <label for="solicitanteDireccion" class="form-label">Tu dirección postal completa (opcional):</label>
-            <input type="text" id="solicitanteDireccion" class="form-input" placeholder="Ej: Calle Gran Vía 24, 3º B, 28013 Madrid">
+          <div class="a4-paper" id="letterPreview">
+            <!-- Actualizado dinámicamente -->
           </div>
-
-          <div class="form-group">
-            <label for="solicitanteTelefono" class="form-label">Teléfono de contacto (opcional):</label>
-            <input type="tel" id="solicitanteTelefono" class="form-input" placeholder="Ej: 612 345 678">
-          </div>
-
-          <div class="form-group">
-            <label for="solicitanteEmail" class="form-label">Correo electrónico (opcional):</label>
-            <input type="email" id="solicitanteEmail" class="form-input" placeholder="Ej: tuemail@ejemplo.com">
-          </div>
-
-          <!-- Bloque: Datos del Destinatario -->
-          <div class="form-section-heading">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
-            <span>Datos de la empresa, casero u organismo destinatario</span>
-          </div>
-
-          <div class="form-group">
-            <label for="destinatarioNombre" class="form-label">Nombre de la entidad o persona: *</label>
-            <input type="text" id="destinatarioNombre" class="form-input" placeholder="Ej: Telefónica de España S.A. / Juan Propietario" required>
-          </div>
-
-          <div class="form-group">
-            <label for="destinatarioCif" class="form-label">CIF o NIF del destinatario (opcional):</label>
-            <input type="text" id="destinatarioCif" class="form-input" placeholder="Ej: A-28015865">
-          </div>
-
-          <div class="form-group full-width">
-            <label for="destinatarioDireccion" class="form-label">Domicilio social o departamento de atención:</label>
-            <input type="text" id="destinatarioDireccion" class="form-input" placeholder="Ej: Servicio de Atención al Cliente - Calle Mayor 1, Madrid" value="Servicio de Atención al Cliente">
-          </div>
-
-          <!-- Bloque: Datos específicos del trámite -->
-          <div class="form-section-heading">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
-            <span>Detalles del caso</span>
-          </div>
-
-          <div class="form-group">
-            <label id="lblRefContrato" for="referenciaContrato" class="form-label">Nº de Contrato, Teléfono o CUPS:</label>
-            <input type="text" id="referenciaContrato" class="form-input" placeholder="Referencia identificativa">
-            <span id="hintRefContrato" class="form-hint">Aparece en tu factura o contrato.</span>
-          </div>
-
-          <div class="form-group">
-            <label id="lblFechaHecho" for="fechaHecho" class="form-label">Fecha del suceso (opcional):</label>
-            <input type="text" id="fechaHecho" class="form-input" placeholder="Ej: 15 de enero de 2025">
-          </div>
-
-          <div class="form-group" id="groupCuantia" style="display: none;">
-            <label id="lblCuantia" for="cuantia" class="form-label">Importe reclamado (€):</label>
-            <input type="text" id="cuantia" class="form-input" placeholder="Ej: 850">
-          </div>
-
-          <div class="form-group full-width">
-            <label for="explicacionHechos" class="form-label">Breve descripción de los hechos o motivo:</label>
-            <textarea id="explicacionHechos" class="form-textarea" rows="4" placeholder="Indica de forma clara y directa los hechos ocurridos. Ej: Solicito la baja por cambio de domicilio tras cumplir el periodo mínimo pactado."></textarea>
-          </div>
-
-          <div class="form-group">
-            <label for="ciudadFirma" class="form-label">Localidad donde firmas: *</label>
-            <input type="text" id="ciudadFirma" class="form-input" placeholder="Ej: Madrid, Valencia, Sevilla..." value="Madrid" required>
-          </div>
-
-        </div>
-
-        <div style="text-align: right; margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border);">
-          <button type="submit" id="btnSubmitPdf" class="btn-action-primary" style="display: inline-flex; width: auto; font-size: 1.1rem; padding: 0.9rem 2rem;">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-            <span>Descargar Carta Formal en PDF</span>
-          </button>
-        </div>
-      </form>
+        </aside>
+      </div>
     </section>
 
-    <!-- 4. VISTA: MIS TRÁMITES (GESTOR LOCAL) -->
-    <section id="viewSaved" class="saved-section" style="display: none;">
-      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 1rem;">
+    <!-- VISTA 03: MIS TRÁMITES -->
+    <section id="viewSaved" class="view-section panel-sheet" hidden>
+      <div class="panel-head">
         <div>
-          <h2 style="font-size: 1.8rem; font-weight: 800; color: var(--primary);">Mis Trámites Guardados</h2>
-          <p style="color: var(--text-muted); font-size: 0.95rem;">
-            Lleva el seguimiento de los trámites que tienes en curso. Los datos se guardan de forma privada en tu navegador (sin necesidad de crear cuentas).
+          <span class="section-kicker">03 · EXPEDIENTES LOCALES</span>
+          <h2 class="section-title">Mis trámites guardados</h2>
+          <p class="panel-lead">
+            Controla fases, notas y fechas límite. Todo se guarda únicamente en tu navegador: privado, sin cuentas ni contraseñas.
           </p>
         </div>
-        <button class="btn-back" onclick="switchView('catalog')">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-          <span>Añadir otro trámite</span>
-        </button>
+        <div class="panel-head-actions">
+          <button type="button" id="btnExportSaved" class="btn-secondary">Exportar JSON</button>
+          <button type="button" id="btnClearSaved" class="btn-ghost-danger">Borrar todo</button>
+          <button type="button" id="btnAddAnother" class="btn-primary">Añadir trámite</button>
+        </div>
       </div>
 
-      <!-- Lista de trámites guardados -->
       <div class="saved-list" id="savedListContainer">
         <!-- Renderizado dinámicamente -->
       </div>
     </section>
 
-    <!-- 5. VISTA: CALCULADORA DE PLAZOS Y COSTES -->
-    <section id="viewCalculator" class="calculator-section" style="display: none;">
-      <div style="margin-bottom: 1.5rem;">
-        <h2 style="font-size: 1.8rem; font-weight: 800; color: var(--primary); margin-bottom: 0.5rem;">Calculadora de Plazos y Costes</h2>
-        <p style="color: var(--text-muted); font-size: 1rem;">Calcula tu fecha límite exacta según la normativa vigente, consulta los costes desglosados de cada trámite y exporta recordatorios a tu calendario.</p>
+    <!-- VISTA 04: CALCULADORA DE PLAZOS Y COSTES -->
+    <section id="viewCalculator" class="view-section panel-sheet" hidden>
+      <div class="panel-head">
+        <div>
+          <span class="section-kicker">04 · UTILIDADES DE CÓMPUTO</span>
+          <h2 class="section-title">Calculadora de plazos y costes</h2>
+          <p class="panel-lead">
+            Calcula tu fecha límite real (incluyendo fines de semana y festivos nacionales fijos + Viernes Santo) o revisa tasas oficiales desglosadas.
+          </p>
+        </div>
       </div>
 
-      <div class="calc-tabs">
-        <button class="calc-tab active" data-calc-tab="plazos">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-          Calculadora de Plazos
-        </button>
-        <button class="calc-tab" data-calc-tab="costes">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
-          Calculadora de Costes
-        </button>
+      <div class="segmented-tabs" role="tablist" aria-label="Tipo de calculadora">
+        <button type="button" role="tab" aria-selected="true" class="seg-tab active" data-calc-tab="plazos">Plazos legales</button>
+        <button type="button" role="tab" aria-selected="false" class="seg-tab" data-calc-tab="costes">Desglose de tasas</button>
       </div>
 
-      <!-- Panel: Plazos -->
-      <div class="calc-panel active" id="calcPanelPlazos">
+      <div class="calc-panel active" id="calcPanelPlazos" role="tabpanel">
         <div class="form-grid">
           <div class="form-group">
-            <label for="calcTramiteSelect" class="form-label">Tipo de trámite:</label>
+            <label for="calcTramiteSelect" class="form-label">Tipo de trámite</label>
             <select id="calcTramiteSelect" class="form-select">
-              <option value="fianza">Devolución de fianza (30 días naturales)</option>
-              <option value="sucesiones">Impuesto de Sucesiones (6 meses)</option>
-              <option value="desempleo">Solicitud prestación desempleo (15 días hábiles)</option>
-              <option value="consumo">Reclamación consumo — respuesta empresa (30 días naturales)</option>
-              <option value="dgt_transfer">Transferencia vehículo DGT (30 días naturales)</option>
-              <option value="baja_suministro">Baja de suministro (2 días hábiles)</option>
-              <option value="custom">Personalizado...</option>
+              <option value="fianza">Devolución de fianza al casero (30 días naturales)</option>
+              <option value="sucesiones">Impuesto de Sucesiones (6 meses naturales)</option>
+              <option value="desempleo">Solicitud prestación desempleo SEPE (15 días hábiles)</option>
+              <option value="consumo">Respuesta reclamación consumo (30 días naturales)</option>
+              <option value="dgt_transfer">Transferencia de vehículo DGT (30 días naturales)</option>
+              <option value="baja_suministro">Baja de suministro teleco (2 días hábiles)</option>
+              <option value="multa_dgt">Pago reducido / alegaciones multa DGT (20 días naturales)</option>
+              <option value="administracion">Silencio administrativo general (3 meses)</option>
+              <option value="custom">Plazo personalizado…</option>
             </select>
           </div>
           <div class="form-group">
-            <label for="calcFechaInicio" class="form-label">Fecha del suceso o inicio:</label>
+            <label for="calcFechaInicio" class="form-label">Fecha de inicio o notificación</label>
             <input type="date" id="calcFechaInicio" class="form-input">
           </div>
-          <div class="form-group" id="calcCustomGroup" style="display:none;">
-            <label for="calcCustomDias" class="form-label">Número de días:</label>
-            <input type="number" id="calcCustomDias" class="form-input" placeholder="Ej: 30" min="1">
+          <div class="form-group full-width">
+            <label for="calcCcaaSelect" class="form-label">Comunidad Autónoma (para descontar festivos autonómicos)</label>
+            <select id="calcCcaaSelect" class="form-select">
+              <option value="">España (solo festivos nacionales fijos + Viernes Santo)</option>
+            </select>
+            <span id="calcCcaaHint" class="form-hint"></span>
           </div>
-          <div class="form-group" id="calcCustomTypeGroup" style="display:none;">
-            <label for="calcCustomTipo" class="form-label">Tipo de días:</label>
+          <div class="form-group" id="calcCustomGroup" hidden>
+            <label for="calcCustomDias" class="form-label">Número de días</label>
+            <input type="number" id="calcCustomDias" class="form-input mono-input" placeholder="Ej.: 15" min="1" max="3650" value="30">
+          </div>
+          <div class="form-group" id="calcCustomTypeGroup" hidden>
+            <label for="calcCustomTipo" class="form-label">Tipo de cómputo</label>
             <select id="calcCustomTipo" class="form-select">
               <option value="naturales">Días naturales</option>
-              <option value="habiles">Días hábiles (L-V, sin festivos nacionales)</option>
+              <option value="habiles">Días hábiles (L-V sin festivos nacionales)</option>
             </select>
           </div>
         </div>
-        <div style="text-align: center; margin-top: 1rem;">
-          <button class="btn-action-primary" onclick="calculateDeadline()" style="display: inline-flex; width: auto;">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-            <span>Calcular Fecha Límite</span>
-          </button>
+
+        <div class="calc-cta-row">
+          <button type="button" id="btnCalcDeadline" class="btn-primary btn-lg">Calcular fecha límite</button>
         </div>
-        <div id="calcResultBox" class="calc-result-box" style="display:none;">
-          <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 0.5rem;">Tu fecha límite es:</p>
+
+        <div id="calcResultBox" class="calc-result" hidden aria-live="polite">
+          <span class="calc-result-kicker">Fecha límite estimada</span>
           <div class="calc-result-date" id="calcResultDate"></div>
           <div class="calc-result-days" id="calcResultDays"></div>
-          <button class="btn-calendar-export" onclick="exportToCalendar()">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-            <span>Añadir a mi Calendario (.ics)</span>
+          <p class="calc-result-note" id="calcResultNote"></p>
+          <div class="holiday-list" id="calcSkippedHolidays" hidden></div>
+          <button type="button" id="btnExportIcs" class="btn-secondary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            <span>Exportar recordatorio (.ics)</span>
           </button>
         </div>
       </div>
 
-      <!-- Panel: Costes -->
-      <div class="calc-panel" id="calcPanelCostes">
+      <div class="calc-panel" id="calcPanelCostes" role="tabpanel" hidden>
         <div class="form-grid">
           <div class="form-group full-width">
-            <label for="calcCosteTramite" class="form-label">Selecciona un trámite para ver el desglose:</label>
+            <label for="calcCosteTramite" class="form-label">Selecciona un trámite</label>
             <select id="calcCosteTramite" class="form-select">
-              <option value="dni">Renovar el DNI</option>
-              <option value="pasaporte">Renovar el Pasaporte</option>
+              <option value="dni">Renovación del DNI</option>
+              <option value="pasaporte">Renovación del Pasaporte</option>
               <option value="dgt_transfer">Transferencia de vehículo (DGT)</option>
-              <option value="sucesiones">Herencia / Sucesiones</option>
-              <option value="empadronamiento">Empadronamiento</option>
-              <option value="extranjeria_nie">Cita Extranjería (NIE/TIE)</option>
+              <option value="sucesiones">Herencia y Sucesiones</option>
+              <option value="empadronamiento">Empadronamiento municipal</option>
+              <option value="extranjeria_nie">Extranjería (NIE / TIE modelo 790-012 y 790-052)</option>
             </select>
           </div>
         </div>
-        <div style="text-align: center; margin-top: 1rem;">
-          <button class="btn-action-primary" onclick="calculateCosts()" style="display: inline-flex; width: auto;">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
-            <span>Ver Desglose de Costes</span>
-          </button>
+        <div class="calc-cta-row">
+          <button type="button" id="btnCalcCosts" class="btn-primary btn-lg">Ver desglose oficial</button>
         </div>
-        <div id="costResultBox" class="cost-breakdown" style="display:none;"></div>
+        <div id="costResultBox" class="cost-sheet" hidden aria-live="polite"></div>
       </div>
     </section>
 
   </main>
 
-  <!-- Pie de Página -->
-  <footer class="footer">
-    <div class="footer-content">
-      <div class="footer-brand">
-        <h3>HagaClic - Asistente de Trámites</h3>
-        <p style="max-width: 450px; line-height: 1.6;">
-          Una iniciativa ciudadana para hacer comprensible la administración pública española. Diseñada pensando en la máxima accesibilidad para todas las edades.
-        </p>
+  <!-- Pie de página editorial -->
+  <footer class="site-footer">
+    <div class="footer-grid">
+      <div class="footer-about">
+        <div class="footer-brand">HagaClic</div>
+        <p>Guía ciudadana independiente para comprender y completar gestiones en España con claridad, respeto y accesibilidad para todas las edades.</p>
       </div>
-
       <div>
-        <h4 style="color: #ffffff; margin-bottom: 0.75rem; font-size: 1rem;">Enlaces y Fuentes Oficiales</h4>
-        <ul style="list-style: none; display: flex; flex-direction: column; gap: 0.4rem;">
-          <li><a href="https://sede.gob.es" target="_blank" rel="noopener noreferrer" style="color: #93c5fd; text-decoration: none;">• Sede Electrónica del Estado (sede.gob.es)</a></li>
-          <li><a href="https://www.boe.es" target="_blank" rel="noopener noreferrer" style="color: #93c5fd; text-decoration: none;">• Boletín Oficial del Estado (BOE)</a></li>
-          <li><a href="https://www.citapreviadnie.es" target="_blank" rel="noopener noreferrer" style="color: #93c5fd; text-decoration: none;">• Cita Previa DNI y Pasaporte</a></li>
-          <li><a href="https://sede.sepe.gob.es" target="_blank" rel="noopener noreferrer" style="color: #93c5fd; text-decoration: none;">• Sede Electrónica del SEPE</a></li>
+        <h3 class="footer-heading">Sedes oficiales</h3>
+        <ul class="footer-links">
+          <li><a href="https://sede.gob.es" target="_blank" rel="noopener noreferrer">Sede Electrónica del Estado</a></li>
+          <li><a href="https://www.boe.es" target="_blank" rel="noopener noreferrer">Boletín Oficial del Estado (BOE)</a></li>
+          <li><a href="https://rec.redsara.es" target="_blank" rel="noopener noreferrer">Registro Electrónico General</a></li>
+          <li><a href="https://www.citapreviadnie.es" target="_blank" rel="noopener noreferrer">Cita Previa DNI / Pasaporte</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3 class="footer-heading">Organismos clave</h3>
+        <ul class="footer-links">
+          <li><a href="https://sede.sepe.gob.es/" target="_blank" rel="noopener noreferrer">SEPE — Empleo y paro</a></li>
+          <li><a href="https://sede.seg-social.gob.es/" target="_blank" rel="noopener noreferrer">Seguridad Social e IMV</a></li>
+          <li><a href="https://sede.agenciatributaria.gob.es/" target="_blank" rel="noopener noreferrer">Agencia Tributaria (AEAT)</a></li>
+          <li><a href="https://sede.dgt.gob.es/" target="_blank" rel="noopener noreferrer">Dirección General de Tráfico</a></li>
         </ul>
       </div>
     </div>
-
     <div class="footer-bottom">
-      <p>© HagaClic España. Guía informativa para el ciudadano. Libre de publicidad y registros.</p>
+      <span>© HagaClic España · Sin publicidad, sin rastreo, sin cuentas.</span>
+      <span class="footer-mono">Verificado · Diciembre 2026</span>
     </div>
   </footer>
 
-  <!-- Chatbot FAB + Panel -->
-  <button class="chatbot-fab" id="chatbotFab" title="Asistente de trámites">
-    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+  <!-- Botón y panel del asistente conversacional -->
+  <button type="button" class="chat-fab" id="chatbotFab" aria-expanded="false" aria-controls="chatbotPanel" title="Abrir asistente de trámites">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    <span class="chat-fab-text">Asistente</span>
   </button>
 
-  <div class="chatbot-panel" id="chatbotPanel" style="display:none;">
-    <div class="chatbot-header">
-      <div class="chatbot-header-title">
-        <span class="chat-avatar">🏛️</span>
-        <span>Asistente HagaClic</span>
+  <section class="chat-panel" id="chatbotPanel" role="region" aria-label="Asistente ciudadano HagaClic" hidden>
+    <div class="chat-head">
+      <div class="chat-head-id">
+        <span class="chat-head-seal" aria-hidden="true">H</span>
+        <div>
+          <strong class="chat-head-title">Asistente HagaClic</strong>
+          <span class="chat-head-sub">Orientación sobre trámites en España</span>
+        </div>
       </div>
-      <div style="display: flex; align-items: center; gap: 0.3rem;">
-        <button class="chatbot-clear" id="chatbotClear" title="Nueva consulta">🔄</button>
-        <button class="chatbot-close" id="chatbotClose" title="Cerrar chat">✕</button>
+      <div class="chat-head-actions">
+        <button type="button" class="chat-icon-btn" id="chatbotClear" aria-label="Nueva consulta" title="Reiniciar conversación">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+        </button>
+        <button type="button" class="chat-icon-btn" id="chatbotClose" aria-label="Cerrar asistente" title="Cerrar (Esc)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
       </div>
     </div>
-    <div class="chatbot-messages" id="chatbotMessages">
-      <!-- Messages rendered dynamically -->
-    </div>
-    <div class="chatbot-input-area">
-      <input type="text" class="chatbot-input" id="chatbotInput" placeholder="Escribe tu consulta..." autocomplete="off">
-      <button class="chatbot-send" id="chatbotSend" title="Enviar">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+    <div class="chat-messages" id="chatbotMessages" aria-live="polite"></div>
+    <div class="chat-composer">
+      <input type="text" class="chat-input" id="chatbotInput" placeholder="Pregunta por cualquier trámite o ayuda…" maxlength="600" autocomplete="off" aria-label="Escribe tu consulta para el asistente">
+      <button type="button" class="chat-send" id="chatbotSend" aria-label="Enviar consulta">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
       </button>
     </div>
-  </div>
+  </section>
 
-  <!-- Barra de Navegación Inferior para Móviles (Bottom App Bar) -->
-  <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Navegación Móvil">
-    <button type="button" class="mobile-nav-btn active" data-target="catalog" onclick="switchView('catalog')">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+  <!-- Barra de navegación inferior móvil -->
+  <nav class="mobile-nav" aria-label="Navegación móvil">
+    <button type="button" class="mobile-nav-btn active" data-target="catalog" aria-current="page">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
       <span>Catálogo</span>
     </button>
-    <button type="button" class="mobile-nav-btn" data-target="generator" onclick="switchView('generator')">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>
-      <span>Cartas PDF</span>
+    <button type="button" class="mobile-nav-btn" data-target="generator">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15h6M12 12v6"/></svg>
+      <span>PDF</span>
     </button>
-    <button type="button" class="mobile-nav-btn mobile-nav-center" onclick="toggleChatbotFromNav()" title="Abrir Asistente Virtual">
-      <div class="center-fab-bubble">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-      </div>
+    <button type="button" class="mobile-nav-btn mobile-nav-chat" id="btnMobileChat" aria-label="Abrir asistente">
+      <span class="mobile-chat-bubble">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      </span>
       <span>Asistente</span>
     </button>
-    <button type="button" class="mobile-nav-btn" data-target="saved" onclick="switchView('saved')">
-      <div style="position: relative; display: inline-flex;">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
-        <span class="mobile-badge-count" id="mobileSavedCountBadge" style="display:none;">0</span>
-      </div>
-      <span>Mis Trámites</span>
+    <button type="button" class="mobile-nav-btn" data-target="saved">
+      <span class="mobile-icon-wrap">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+        <span class="mobile-badge" id="mobileSavedCountBadge" hidden>0</span>
+      </span>
+      <span>Guardados</span>
     </button>
-    <button type="button" class="mobile-nav-btn" data-target="calculator" onclick="switchView('calculator')">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2"></rect><line x1="8" y1="6" x2="16" y2="6"></line><line x1="8" y1="10" x2="10" y2="10"></line><line x1="14" y1="10" x2="16" y2="10"></line><line x1="8" y1="14" x2="10" y2="14"></line><line x1="14" y1="14" x2="16" y2="14"></line><line x1="8" y1="18" x2="16" y2="18"></line></svg>
-      <span>Calculadora</span>
+    <button type="button" class="mobile-nav-btn" data-target="calculator">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 10h2M14 10h2M8 14h2M14 14h2M8 18h8"/></svg>
+      <span>Plazos</span>
     </button>
   </nav>
 
+  <!-- Diálogo nativo: Compartir con QR real -->
+  <dialog id="shareDialog" class="modal-sheet" closedby="any" aria-labelledby="shareDialogTitle">
+    <div class="modal-head">
+      <h1 id="shareDialogTitle" class="modal-title">Compartir guía</h1>
+      <button type="button" class="modal-close" id="btnCloseShare" aria-label="Cerrar diálogo">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <p class="modal-sub" id="shareSubtitle"></p>
+    <div class="share-grid">
+      <button type="button" class="share-btn" id="btnShareNative" hidden>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
+        <span>Compartir</span>
+      </button>
+      <button type="button" class="share-btn" id="btnShareWhatsApp">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 20l1.2-5.4A8.4 8.4 0 1 1 21 11.5z"/></svg>
+        <span>WhatsApp</span>
+      </button>
+      <button type="button" class="share-btn" id="btnShareEmail">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+        <span>Correo</span>
+      </button>
+      <button type="button" class="share-btn" id="btnShareCopy">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        <span>Copiar enlace</span>
+      </button>
+      <button type="button" class="share-btn" id="btnSharePrint">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+        <span>Imprimir guía</span>
+      </button>
+    </div>
+    <div class="share-url-row">
+      <input type="text" id="shareUrlReadonly" class="form-input mono-input" readonly aria-label="Enlace directo a la guía">
+    </div>
+    <div class="qr-box">
+      <canvas id="shareQrCanvas" width="168" height="168" aria-label="Código QR escaneable de la guía"></canvas>
+      <p>Escanea con la cámara del móvil para abrir esta ficha al instante</p>
+    </div>
+  </dialog>
+
+  <!-- Diálogo nativo: Guardar o editar trámite en Mis Trámites -->
+  <dialog id="saveTramiteDialog" class="modal-sheet" closedby="any" aria-labelledby="saveDialogHeading">
+    <div class="modal-head">
+      <h1 id="saveDialogHeading" class="modal-title">Guardar en Mis Trámites</h1>
+      <button type="button" class="modal-close" id="btnCancelSaveTop" aria-label="Cerrar diálogo">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <form id="saveTramiteForm" method="dialog" class="modal-form">
+      <input type="hidden" id="saveTramiteId">
+      <div class="form-group">
+        <label for="saveTramiteTitle" class="form-label">Título del expediente</label>
+        <input type="text" id="saveTramiteTitle" class="form-input" maxlength="180" required>
+      </div>
+      <div class="form-group">
+        <label for="saveTramiteDays" class="form-label">Plazo hasta vencimiento (días naturales)</label>
+        <input type="number" id="saveTramiteDays" class="form-input mono-input" min="1" max="3650" value="30" required>
+      </div>
+      <div class="form-group">
+        <label for="saveTramiteNotes" class="form-label">Notas o recordatorios personales</label>
+        <textarea id="saveTramiteNotes" class="form-textarea" rows="3" maxlength="500" placeholder="Ej.: Falta fotocopia del DNI y cita previa del martes."></textarea>
+      </div>
+      <div class="modal-actions">
+        <button type="submit" value="cancel" id="btnCancelSave" class="btn-secondary">Cancelar</button>
+        <button type="submit" value="save" class="btn-primary">Guardar trámite</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Diálogo nativo: Confirmación de acciones destructivas -->
+  <dialog id="confirmDialog" class="modal-sheet modal-compact" closedby="any" aria-labelledby="confirmDialogHeading">
+    <h1 id="confirmDialogHeading" class="modal-title">¿Confirmar acción?</h1>
+    <p class="modal-sub" id="confirmDialogMessage"></p>
+    <form method="dialog" class="modal-actions">
+      <button type="submit" value="cancel" id="btnConfirmCancel" class="btn-secondary" autofocus>Cancelar</button>
+      <button type="submit" value="confirm" id="btnConfirmOk" class="btn-danger">Eliminar</button>
+    </form>
+  </dialog>
+
+  <!-- Región accesible de notificaciones toast -->
+  <div id="toastRegion" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+
   {% if inline_js %}
-  <script>{{ inline_js | safe }}</script>
+  <script nonce="{{ csp_nonce }}">{{ inline_js | safe }}</script>
   {% else %}
-  <script src="{{ url_for('static', filename='js/app.js') }}?v=3.0"></script>
+  <script nonce="{{ csp_nonce }}" src="{{ url_for('static', filename='js/qr.js') }}"></script>
+  <script nonce="{{ csp_nonce }}" src="{{ url_for('static', filename='js/pdf_client.js') }}"></script>
+  <script nonce="{{ csp_nonce }}" src="{{ url_for('static', filename='js/search_engine.js') }}"></script>
+  <script nonce="{{ csp_nonce }}" src="{{ url_for('static', filename='js/app.js') }}"></script>
   {% endif %}
 </body>
 </html>

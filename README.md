@@ -1,120 +1,88 @@
-# HagaClic 🏛️ - Asistente de Trámites Administrativos para España
+# HagaClic — Asistente de Trámites Administrativos para España
 
-**HagaClic** es una aplicación web local orientada al ciudadano español (diseñada con especial atención a la sencillez y accesibilidad para personas mayores) que traduce los problemas cotidianos de la ciudadanía en lenguaje natural (*"tengo que renovar el DNI"*, *"quiero darme de baja de la luz"*, *"el casero no me devuelve la fianza"*) en guías claras paso a paso, checklist interactivo de documentos, plazos oficiales, costes contrastados y un generador de cartas formales en PDF listas para descargar, firmar y presentar.
+**HagaClic** es una aplicación web ciudadana, accesible y libre de publicidad que convierte problemas cotidianos en lenguaje natural (*"tengo que renovar el DNI"*, *"quiero darme de baja de la luz"*, *"el casero no me devuelve la fianza"*, *"transferir un coche usado"*) en guías paso a paso, checklist interactivo de documentos, calculadora de plazos y tasas, asistente conversacional y generador de escritos formales en PDF A4.
 
----
-
-## 🌟 Funcionalidades Principales
-
-1. **Buscador en Lenguaje Natural y Sinónimos Cotidianos**:
-   - Entiende expresiones de la vida real (*"quitar movistar"*, *"papeles nie"*, *"cobrar el paro"*, *"compra rota"*, *"despido"*, *"empadronarme piso"*).
-   - Sugerencias rápidas clicables en portada para las gestiones más frecuentes.
-   - Filtros por categorías ciudadanas (*Vivienda*, *Consumo y Suministros*, *Documentación*, *Trabajo*, *Extranjería*).
-
-2. **Catálogo Inicial de 8 Trámites Oficiales (Contrastados con fuentes oficiales 2025)**:
-   - **Renovar el DNI** (Tasas exactas de 12,00 €, fotografías, exenciones, citapreviadnie.es / Policía Nacional).
-   - **Darse de baja de una compañía de luz, gas o teléfono** (Plazo legal máximo de 2 días hábiles según RD 899/2009 y art. 68 TRLGDCU).
-   - **Reclamar la fianza al casero** (Plazo legal de 1 mes según el artículo 36.4 de la LAU, intereses legales y juicio verbal sin abogado).
-   - **Reclamar una compra defectuosa ante Consumo** (Garantía de 3 años, presunción de 2 años según RDL 1/2007 reformado por RDL 7/2021, OMIC y arbitraje).
-   - **Empadronarse en el municipio** (Ley 7/1985 de Bases de Régimen Local, trámite 100% gratuito).
-   - **Solicitar cita previa en Extranjería** (Portal oficial icpplus de la Sede Administraciones Públicas, aviso contra fraudes de reventa).
-   - **Solicitar prestación por desempleo (SEPE)** (Plazo perentorio de 15 días hábiles, DARDE autonómico previo).
-   - **Cancelar un contrato de gimnasio** (TRLGDCU arts. 62 y 86 sobre cláusulas abusivas de prórroga automática).
-
-3. **Fichas Detalladas Paso a Paso**:
-   - Pasos numerados explicados en lenguaje llano sin tecnicismos innecesarios.
-   - **Checklist interactivo de documentos** que permite marcar los papeles ya preparados con contador en vivo (*"X de Y preparados"*).
-   - Cajas informativas destacadas: ¿Cuánto cuesta?, ¿Dónde se hace?, ¿Cuál es el plazo legal?
-   - Consejos prácticos para evitar que te rechacen el trámite.
-   - Enlace directo verificado a la sede electrónica oficial correspondiente.
-   - Sello oficial con fecha de verificación normativa.
-
-4. **Generador de Cartas Oficiales en PDF (ReportLab)**:
-   - Formulario sencillo e intuitivo en 3 pasos (datos del solicitante, del destinatario y del caso).
-   - Generación instantánea en el servidor de documentos formales con fundamentación legal española, apercibimiento y espacio para firma.
-   - 3 plantillas jurídicas iniciales:
-     - *Baja de suministro o servicios (telecomunicaciones / electricidad / gas)*.
-     - *Requerimiento de devolución de fianza al casero (art. 36.4 LAU)*.
-     - *Reclamación formal previa a empresa en materia de consumo / producto defectuoso / servicios / gimnasio*.
-
-5. **Sección "Mis Trámites" (Gestión Privada en el Navegador)**:
-   - Permite guardar cualquier trámite iniciado directamente en el navegador (`localStorage`).
-   - Sin registro de usuario, sin cuentas y sin contraseñas.
-   - Semáforo y cálculo automático de días restantes hasta el vencimiento del plazo (*"En plazo"*, *"¡Urgente!"*, *"Plazo vencido"*).
-   - Permite añadir notas personales y marcar trámites como completados.
-
-6. **Diseño y Accesibilidad Integral**:
-   - Estilo banca confiable con contraste óptimo y textos grandes.
-   - Botón de **"Letra Grande (A+)"** para escalar la tipografía con un clic.
-   - Botón de **"Alto Contraste"** para facilitar la lectura a personas mayores o con dificultades de visión.
-   - 100% adaptable a pantallas de ordenador, tablets y teléfonos móviles.
+Funciona al **100%** tanto con servidor local **Python / Flask** como en despliegue **estático puro** (Cloudflare Pages, GitHub Pages o apertura directa de `index.html`).
 
 ---
 
-## 💻 Requisitos Técnicos
+## Qué incluye
 
-- **Python 3.10 o superior**.
-- Librerías necesarias (incluidas en `requirements.txt`):
-  - `Flask>=3.0.0`
-  - `reportlab>=4.0.0`
+1. **Catálogo de 12 Trámites Oficiales Verificados (Diciembre 2026)**
+   - Renovar el DNI (`citapreviadnie.es`, tasa 12,00 € y aviso sobre tarifa del 060).
+   - Darse de baja de luz, gas, fibra o telefonía (RD 899/2009 y TRLGDCU art. 68).
+   - Reclamar la fianza de alquiler al casero (Art. 36.4 LAU).
+   - Reclamar una compra defectuosa ante Consumo (garantía 3 años, presunción 2 años).
+   - Empadronarse en el municipio (Ley 7/1985, gratuito).
+   - Cita previa en Extranjería NIE / TIE (`icpplus`, tasas modelo 790-012 actualizadas).
+   - Solicitar prestación por desempleo o subsidio SEPE (15 días hábiles, RDL 2/2024).
+   - Cancelar cuota de gimnasio o suscripción deportiva (TRLGDCU arts. 62 y 86).
+   - Transferencia de vehículo de segunda mano DGT (Tasa 1.5: 55,70 € · Tasa 4.1: 8,67 €).
+   - Trámites tras un fallecimiento y gestión de herencia (790-006, 6 meses ISD).
+   - Declaración de la Renta IRPF / Renta WEB (umbrales 22.000 € / 15.876 €).
+   - Descargar el Informe de Vida Laboral al instante (`Import@ss` vía SMS).
+
+2. **Asistente Conversacional Universal (Flask + Offline)**
+   - Base de conocimiento ampliada de más de 18 trámites (IMV, jubilación, permiso de nacimiento/cuidado, discapacidad, dependencia, autónomos, arraigo, nacionalidad, bono social, becas MEC, obras menores, silencio administrativo, etc.).
+   - Conector opcional a Gemini (`GEMINI_API_KEY` mediante cabecera `x-goog-api-key` y `system_instruction` separada; modelo configurable con `GEMINI_MODEL`, por defecto `gemini-2.5-flash`).
+
+3. **Generador de Cartas Oficiales en PDF A4 con Vista Previa en Vivo**
+   - 4 plantillas legales: baja de suministro, requerimiento de fianza (LAU), reclamación de consumo e Instancia General Administrativa (art. 66 Ley 39/2015).
+   - **Perfil privado «Mis Datos»** opcional en `localStorage` (guardar, rellenar y borrar con confirmación) para no reescribir tu identidad en cada carta.
+   - **Firma manuscrita** (ratón o dedo en móvil) incrustada directamente en la vista previa A4 y en el PDF generado tanto en servidor (ReportLab + Pillow con validación estricta de MIME, bytes mágicos y dimensiones) como en cliente (`pdf_client.js`, JPEG `/DCTDecode`).
+   - Vista previa instantánea en papel A4 y validación real de letra de DNI/NIE y formato CIF.
+   - **Doble motor**: ReportLab endurecido en servidor Flask y generador PDF 1.4 puro en navegador para despliegues estáticos.
+
+4. **Mis Trámites (Local y Privado)**
+   - Seguimiento visual de pasos, porcentaje, notas editables, semáforo de vencimiento, exportación JSON y descarga de recordatorios `.ics`.
+
+5. **Selector de Comunidad Autónoma (17 CC.AA. + Ceuta y Melilla) y Calculadora**
+   - Selector superior sincronizado con la calculadora y las fichas: descuenta automáticamente **festivos nacionales, Viernes Santo, Jueves Santo, Lunes de Pascua y festivos autonómicos habituales** (mostrando cada festivo descontado).
+   - Enlaces directos al servicio de empleo autonómico (**DARDE**: SAE, LABORA, SOC, Lanbide, INAEM, SEF, etc.), sede autonómica y tipo general orientativo de **ITP en vehículos usados (2026)** y Sucesiones.
+   - Exportación de recordatorios `.ics` RFC 5545.
+
+6. **Compartir con Código QR Real**
+   - Diálogo nativo `<dialog>` con código QR ISO/IEC 18004 escaneable generado sin dependencias externas, enlace profundo `?tramite=<id>`, Web Share API, WhatsApp, correo e impresión limpia.
+
+7. **Diseño Editorial Civic Press y Accesibilidad**
+   - Tipografía de alto contraste (`Fraunces` + `Plus Jakarta Sans` + `IBM Plex Mono`).
+   - Tema claro (*papel alabastro*), tema oscuro (*tinta y latón*) respetando `color-scheme`, **Letra Grande** y **Alto Contraste AAA**.
+   - Atajos de teclado (`/` o `Ctrl+K` para buscar, `Esc` para cerrar paneles y diálogos), respeto a `prefers-reduced-motion`.
 
 ---
 
-## 🚀 Cómo Arrancar la Aplicación
+## Medidas de Seguridad
 
-### Método 1: Con 1 solo clic (Para Windows - Modo Completo)
-1. Haz doble clic en el archivo **`run.bat`**.
-2. Se iniciará el servidor y se abrirá automáticamente tu navegador en **`http://localhost:5000`**.
-
-### Método 2: Desde la terminal o consola (Python Flask)
-1. Clona o descarga este repositorio:
-   ```bash
-   git clone https://github.com/jmd8590-source/hagaclic.git
-   cd hagaclic
-   ```
-2. Instala las dependencias:
-   ```bash
-   pip install -r requirements.txt
-   ```
-3. Inicia el servidor Flask:
-   ```bash
-   python app.py
-   ```
-4. Abre tu navegador web y entra en:
-   **`http://localhost:5000`**
-
-### Método 3: Despliegue en la Web (Cloudflare Pages / GitHub Pages / Vercel)
-El repositorio incluye un archivo **`index.html`** autónomo en la raíz con todos los datos y estilos integrados:
-- **Cloudflare Pages / GitHub Pages**: Simplemente conecta este repositorio en tu panel de Cloudflare o GitHub Pages y selecciona la raíz `/` como directorio de salida (output directory). No requiere ningún comando de build.
-- Para regenerar el archivo estático si modificas los trámites o el CSS/JS:
-  ```bash
-  python build_static.py
-  ```
+- **CSP estricta**: nonce criptográfico por petición en Flask (`script-src 'nonce-...' 'strict-dynamic'`) y hashes SHA-256 generados automáticamente en `_headers` para Cloudflare Pages.
+- **Cabeceras HTTP**: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, `COOP`, `CORP` y `HSTS` en HTTPS.
+- **Cero XSS / inyección**: sin `eval()`, sin manejadores inline, escapado HTML estricto en cliente, `xml.sax.saxutils.escape()` y limpieza WinAnsi en ReportLab, escapado seguro al incrustar JSON en `<script>`.
+- **API endurecida**: `MAX_CONTENT_LENGTH` de 1 MB, comprobación `Sec-Fetch-Site` en `POST`, validación estricta de tipos/longitudes/allowlists, limitador de tasa en memoria y respuestas de error sin trazas internas.
+- **Servidor seguro por defecto**: `127.0.0.1` y `debug=False` (ajustables con `HOST`, `PORT` y `FLASK_DEBUG`).
 
 ---
 
-## 📂 Estructura del Proyecto
+## Arranque y Pruebas
 
+### Servidor local (Windows)
+Haz doble clic en **`run.bat`** o ejecuta:
+```bash
+pip install -r requirements.txt
+python app.py
 ```
-hagaclic/
-├── app.py                  # Servidor web Flask y API de búsqueda semántica
-├── pdf_generator.py        # Motor de generación de cartas legales en PDF (ReportLab)
-├── requirements.txt        # Dependencias de Python
-├── run.bat                 # Lanzador directo de 1 clic para Windows
-├── test_search.py          # Script de pruebas de búsqueda en lenguaje natural
-├── data/
-│   └── tramites.json       # Base de datos estructurada de trámites oficiales verificados
-├── templates/
-│   └── index.html          # Interfaz web accesible y responsiva (HTML5)
-└── static/
-    ├── css/
-    │   └── style.css       # Estilos accesibles con modos Letra Grande y Alto Contraste
-    └── js/
-        └── app.js          # Lógica interactiva cliente (buscador, checklist, storage)
+
+### Generar paquete estático (`index.html` + `_headers`)
+```bash
+python build_static.py
+```
+
+### Ejecutar pruebas
+```bash
+python test_search.py
+python -m unittest discover -s tests -v
 ```
 
 ---
 
-## ⚖️ Aviso Legal
+## Aviso Legal
 
-> **Información ciudadana no vinculante:** HagaClic es una herramienta de orientación para facilitar la comprensión ciudadana de las gestiones en España. No constituye asesoramiento profesional o jurídico formal ni tiene vinculación oficial con las administraciones públicas. Las tasas, normativas y requisitos deben confirmarse siempre en las sedes electrónicas y boletines oficiales del Estado (sede.gob.es, boe.es).
+> HagaClic es una herramienta de orientación ciudadana no vinculante. No constituye asesoramiento jurídico profesional ni representa a ninguna Administración Pública. Confirma siempre tasas, plazos y requisitos en las sedes oficiales (`sede.gob.es`, `boe.es`).
